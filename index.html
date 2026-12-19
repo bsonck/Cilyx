@@ -57,14 +57,16 @@ select{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--line)
 #poster{display:none}
 @media print{body>*{display:none!important}#poster{display:grid!important;place-items:center;gap:24px;height:100vh;text-align:center;font:24px system-ui;color:#000;background:#fff}
 #poster h1{font-size:48px;margin:0}#poster svg{width:12cm;height:12cm}}
+input[type=range]{padding:0;border:0;min-height:44px;accent-color:var(--blue);background:none}
+output{font-weight:800}
 label.chk{display:flex;align-items:center;gap:10px;font-weight:400;font-size:15px}label.chk input{width:24px;height:24px;min-height:0}
 label{display:grid;gap:4px;font-size:14px;font-weight:600}
 .gps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .gps div{background:var(--bg);border-radius:10px;padding:10px 12px;font-size:13px}
 .gps b{display:block;font-size:22px}
 .meter{height:12px;border-radius:6px;background:var(--line);overflow:hidden}.meter i{display:block;height:100%;background:var(--green);transition:width .4s}
-nav{position:fixed;inset:auto 0 0 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-nav button{background:none;border-radius:0;min-height:64px;font-size:14px;color:var(--mute)}
+nav{position:fixed;inset:auto 0 0 0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{background:none;border-radius:0;min-height:64px;font-size:13px;padding:8px 2px;color:var(--mute)}
 nav button.cur{color:var(--ink);box-shadow:inset 0 3px 0 var(--blue)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
@@ -87,8 +89,37 @@ nav button.cur{color:var(--ink);box-shadow:inset 0 3px 0 var(--blue)}
   </section>
 
   <section id="v-pres" class="view">
+    <div id="inBox" class="card"></div>
     <div id="presBox" class="card"></div>
     <div class="card"><h2>Registre du jour</h2><div id="visits"></div><div class="acts"><button id="kiosk">Enregistrer un visiteur sur ce téléphone</button></div></div>
+  </section>
+
+  <section id="v-bat" class="view">
+    <div class="card">
+      <h2>Bâtiments</h2>
+      <p class="small muted">Une personne est considérée dans un bâtiment si son téléphone est connecté à l'un de ses réseaux Wi-Fi, <b>ou</b> s'il se trouve dans le rayon de détection autour de sa localisation.</p>
+      <div id="blds"></div>
+      <button id="bldNew" class="go">Créer un bâtiment</button>
+    </div>
+    <form id="fBld" class="card" hidden>
+      <h2 id="bldTitle">Nouveau bâtiment</h2>
+      <label>Nom du bâtiment<input id="bName" required autocomplete="off" placeholder="ex. CILYX Liège"></label>
+      <h3>Localisation</h3>
+      <p class="small muted">Placez-vous au centre du bâtiment et touchez « Ma position actuelle ». À l'intérieur, le GPS est moins précis : relevez de préférence la position dehors, devant l'entrée, puis ajustez le rayon.</p>
+      <div class="grid2">
+        <label>Latitude<input id="bLat" inputmode="decimal" autocomplete="off"></label>
+        <label>Longitude<input id="bLng" inputmode="decimal" autocomplete="off"></label>
+        <button type="button" id="bHere">Ma position actuelle</button>
+      </div>
+      <label>Rayon de détection : <output id="bRadOut">30 m</output><input id="bRad" type="range" min="10" max="500" step="5" value="30"></label>
+      <h3>Wi-Fi</h3>
+      <p class="small muted">Les navigateurs ne donnent pas le nom du Wi-Fi : l'app reconnaît le réseau par l'adresse internet publique du bâtiment. Connectez-vous au Wi-Fi (sans VPN), puis touchez « Enregistrer le Wi-Fi actuel ». Faites-le pour chaque réseau (personnel, invités…).</p>
+      <label>Nom du réseau<input id="bNetName" autocomplete="off"></label>
+      <div class="acts"><button type="button" id="bNetAdd">Enregistrer le Wi-Fi actuel</button></div>
+      <div id="bNetInfo" class="small"></div>
+      <div id="bNets"></div>
+      <div class="acts"><button class="go">Enregistrer le bâtiment</button><button type="button" id="bldCancel">Annuler</button></div>
+    </form>
   </section>
 
   <section id="v-appel" class="view"><div class="card" id="roll"></div></section>
@@ -120,7 +151,8 @@ nav button.cur{color:var(--ink);box-shadow:inset 0 3px 0 var(--blue)}
         <label>Latitude<input id="ptLat" required inputmode="decimal" autocomplete="off"></label>
         <label>Longitude<input id="ptLng" required inputmode="decimal" autocomplete="off"></label>
         <button type="button" id="ptHere">Ma position actuelle</button>
-        <button class="go">Ajouter le point</button>
+        <button class="go" id="ptSubmit">Ajouter le point</button>
+        <button type="button" id="ptCancel" hidden>Annuler la modification</button>
       </form>
       <div id="pts"></div>
     </div>
@@ -130,41 +162,16 @@ nav button.cur{color:var(--ink);box-shadow:inset 0 3px 0 var(--blue)}
       <form id="fPer" class="grid2"><label>Nom<input id="perName" required autocomplete="off"></label><button>Ajouter</button></form>
       <div id="pers"></div>
     </div>
-    <div class="card">
-      <h2>Détection du bâtiment</h2>
-      <p class="small muted">Sert à savoir si vous êtes encore dans le bâtiment. Pendant une évacuation, une personne détectée à l'intérieur est signalée en rouge.</p>
-      <div class="chips" id="method" role="radiogroup" aria-label="Méthode de détection">
-        <button type="button" data-m="gps">GPS</button><button type="button" data-m="wifi">Wi-Fi du site</button><button type="button" data-m="both">Les deux</button>
-      </div>
-      <div id="cfgGps">
-        <h3>Zone du bâtiment (GPS)</h3>
-        <p class="small muted">Placez-vous au centre du bâtiment et réglez un rayon qui couvre tout le bâtiment, sans toucher le point de rassemblement. À l'intérieur, la précision GPS se dégrade (souvent ± 20 à 50 m).</p>
-        <form id="fBld" class="grid2">
-          <label>Rayon (m)<input id="bldRad" type="number" min="10" max="500" value="30" inputmode="numeric"></label>
-          <label>Latitude<input id="bldLat" inputmode="decimal" autocomplete="off"></label>
-          <label>Longitude<input id="bldLng" inputmode="decimal" autocomplete="off"></label>
-          <button type="button" id="bldHere">Ma position actuelle</button>
-          <button class="go">Enregistrer la zone</button>
-        </form>
-        <div id="bldInfo" class="small"></div>
-      </div>
-      <div id="cfgWifi">
-        <h3>Wi-Fi du site</h3>
-        <p class="small muted">Les navigateurs ne donnent jamais le nom du Wi-Fi. L'app reconnaît donc la connexion internet du site par son adresse publique. Connectez-vous au Wi-Fi du bâtiment (désactivez le VPN), puis touchez « Enregistrer ce réseau ». Faites-le pour chaque réseau du site (personnel, invités…).</p>
-        <div class="acts"><button type="button" id="netCheck">Vérifier le réseau</button><button type="button" id="netSave" class="go">Enregistrer ce réseau</button></div>
-        <div id="netInfo" class="small"></div>
-        <div id="ips"></div>
-      </div>
-    </div>
     <div class="card"><h2>Historique des tests</h2><div id="hist"></div></div>
     <div class="card"><button id="reset">Tout effacer</button></div>
   </section>
 </main>
 
 <nav>
-  <button data-t="moi" class="cur">Mon pointage</button>
+  <button data-t="moi" class="cur">Pointage</button>
   <button data-t="pres">Présences</button>
   <button data-t="appel">Appel</button>
+  <button data-t="bat">Bâtiments</button>
   <button data-t="reg">Réglages</button>
 </nav>
 
@@ -1447,6 +1454,18 @@ const KEY = 'evac-solo-v1';
 /* ---------- État local (ce téléphone uniquement) ---------- */
 let S = {me: 'Moi', people: [], points: [], alert: null, checks: {}, history: [], countdown: null, method: 'gps', site: {bld: null, ips: []}, profile: null, visits: []};
 try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+/* Bâtiments : {id, name, lat, lng, radius, nets: [{ip, name}]}. Reprise automatique de l'ancien réglage unique. */
+function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+function defaultNetName(b) { const base = `${b.name || 'Bâtiment'} - Wi-Fi`; let n = base, i = 2; while ((b.nets || []).some(x => x.name === n)) n = `${base} ${i++}`; return n; }
+S.buildings = S.buildings || [];
+if (S.site && !S.buildings.length && (S.site.bld || (S.site.ips || []).length || S.site.name)) {
+  const o = S.site.bld || {};
+  S.buildings.push({id: newId(), name: S.site.name || 'Bâtiment', lat: o.lat ?? null, lng: o.lng ?? null, radius: o.radius || 30,
+    nets: (S.site.ips || []).map(x => (typeof x === 'string' ? {ip: x, name: ''} : x))});
+}
+delete S.site; delete S.method;
+S.buildings.forEach(b => { b.nets = b.nets || []; b.nets.forEach(n => { if (!n.name) n.name = defaultNetName(b); }); });
+let editPt = null, editNet = null, draft = null, delBld = null;
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 const ME = 'me';
 const fullName = v => [v.prenom, v.nom].filter(Boolean).join(' ');
@@ -1499,8 +1518,11 @@ function startWatch() {
 }
 function stopWatch() { if (watchId !== null) { navigator.geolocation.clearWatch(watchId); watchId = null; } }
 
-/* ---------- Présence dans le bâtiment : GPS et/ou Wi-Fi du site ---------- */
-const useGps = () => S.method !== 'wifi', useWifi = () => S.method !== 'gps';
+/* ---------- Présence dans les bâtiments : Wi-Fi OU rayon autour de la localisation ---------- */
+const hasLoc = b => Number.isFinite(b.lat) && Number.isFinite(b.lng);
+const anyNets = () => S.buildings.some(b => b.nets.length);
+const anyLoc = () => S.buildings.some(hasLoc);
+const netOf = ip => { for (const b of S.buildings) { const n = b.nets.find(x => x.ip === ip); if (n) return {b, n}; } return null; };
 async function checkNet() {
   if (net.busy) return; net.busy = true; renderPresence();
   const type = navigator.connection?.type; // « wifi » / « cellular », Android seulement
@@ -1514,34 +1536,47 @@ async function checkNet() {
   }
   net = {ip, at: Date.now(), err, type, busy: false};
   onPresence();
+  if (draft) renderDraftNets();
 }
-/** Renvoie {gps, wifi, inside} : true/false, ou null si la méthode n'est pas configurée ou sans mesure. */
+/** inside : true / false, ou null sans bâtiment ni mesure. building : bâtiment où la personne est détectée. */
 function presence() {
-  const r = {gps: null, wifi: null, inside: null};
-  if (useGps() && S.site.bld && pos) r.gps = dist(pos.lat, pos.lng, S.site.bld.lat, S.site.bld.lng) <= S.site.bld.radius + Math.min(pos.acc || 0, 30);
-  if (useWifi() && S.site.ips.length && net.at) r.wifi = net.type === 'cellular' ? false : !!net.ip && S.site.ips.includes(net.ip);
-  const v = [r.gps, r.wifi].filter(x => x !== null);
-  // par sécurité, une seule méthode qui détecte la personne à l'intérieur suffit
-  if (v.length) r.inside = v.some(Boolean);
+  const r = {inside: null, building: null, via: [], wifi: null, gps: null, near: null, d: null};
+  if (!S.buildings.length) return r;
+  let measured = false;
+  if (anyNets() && net.at) {
+    measured = true;
+    const hit = net.type !== 'cellular' && net.ip ? netOf(net.ip) : null;
+    r.wifi = !!hit;
+    if (hit) { r.building = hit.b; r.via.push(`Wi-Fi « ${hit.n.name} »`); }
+  }
+  if (anyLoc() && pos) {
+    measured = true;
+    let best = null;
+    for (const b of S.buildings.filter(hasLoc)) { const d = dist(pos.lat, pos.lng, b.lat, b.lng); if (!best || d - b.radius < best.d - best.b.radius) best = {b, d}; }
+    r.near = best.b; r.d = best.d;
+    r.gps = best.d <= best.b.radius + Math.min(pos.acc || 0, 30);
+    if (r.gps) { r.building = r.building || best.b; r.via.push(`à ${Math.round(best.d)} m du centre`); }
+  }
+  if (measured) r.inside = !!(r.wifi || r.gps);
   return r;
 }
 function onPresence() {
   if (S.alert) {
     const p = presence(), s = statusOf(ME);
-    // « dans le bâtiment » est l'hypothèse prudente : une position reçue depuis le déclenchement suffit
+    // « dans le bâtiment » est l'hypothèse prudente : une mesure reçue depuis le déclenchement suffit
     const freshGps = p.gps && pos?.at >= S.alert.startedAt, freshWifi = p.wifi && net.at >= S.alert.startedAt;
-    if ((freshGps || freshWifi) && !['dedans', 'help', 'absent'].includes(s)) mark(ME, 'dedans', {via: freshWifi ? 'Wi-Fi du site' : 'GPS'});
+    if ((freshGps || freshWifi) && !['dedans', 'help', 'absent'].includes(s)) mark(ME, 'dedans', {via: `${p.building.name} · ${p.via.join(', ')}`});
     else if (p.inside === false && s === 'dedans') mark(ME, 'sorti');
   }
   renderPresence();
 }
 function netLoop() {
   clearInterval(netTimer);
-  if (useWifi() && S.site.ips.length) { checkNet(); netTimer = setInterval(() => { if (!document.hidden) checkNet(); }, 15000); }
+  if (anyNets()) { checkNet(); netTimer = setInterval(() => { if (!document.hidden) checkNet(); }, 15000); }
 }
-addEventListener('online', () => useWifi() && checkNet());
-addEventListener('offline', () => useWifi() && checkNet());
-navigator.connection?.addEventListener?.('change', () => useWifi() && setTimeout(checkNet, 1500));
+addEventListener('online', () => anyNets() && checkNet());
+addEventListener('offline', () => anyNets() && checkNet());
+navigator.connection?.addEventListener?.('change', () => anyNets() && setTimeout(checkNet, 1500));
 
 /* ---------- QR code « présence dans le bâtiment » ---------- */
 let presMode = null, presMsg = '', scanStream = null;
@@ -1670,9 +1705,9 @@ async function keepAwake(on) {
 /* ---------- Évacuation ---------- */
 function startAlert() {
   S.countdown = null; S.alert = {startedAt: Date.now()}; S.checks = {}; save();
-  siren(); if (useGps()) startWatch(); keepAwake(true); goTab('moi'); render();
-  if (useWifi() && S.site.ips.length) checkNet();
-  if (pos && useGps()) onPresence();
+  siren(); startWatch(); keepAwake(true); goTab('moi'); render();
+  if (anyNets()) checkNet();
+  if (pos) onPresence();
 }
 function endAlert() {
   const c = counts();
@@ -1695,8 +1730,9 @@ function counts() {
   return c;
 }
 function checkNow(status) {
-  if (status === 'safe' && presence().inside === true) { warn(`Vous êtes encore détecté dans le bâtiment (${presence().wifi ? 'Wi-Fi du site' : 'zone GPS'}). Sortez avant de pointer.`); return; }
-  if (status === 'safe' && !useGps()) { mark(ME, 'safe', {manual: true, via: 'Wi-Fi'}); return; }
+  const pr = presence();
+  if (status === 'safe' && pr.inside === true) { warn(`Vous êtes encore détecté dans « ${pr.building.name} » (${pr.via.join(', ')}). Sortez avant de pointer.`); return; }
+  if (status === 'safe' && !S.points.length) { mark(ME, 'safe', {manual: true}); return; }
   if (!navigator.geolocation || !isSecureContext) { mark(ME, status === 'safe' ? 'horszone' : status, {gps: false}); return; }
   const b = $('#meSafe'); if (b) { b.disabled = true; b.textContent = 'Localisation…'; }
   navigator.geolocation.getCurrentPosition(g => {
@@ -1776,7 +1812,7 @@ function renderRoll() {
   if (!S.alert) { $('#roll').innerHTML = `<h2>Appel</h2><p class="muted">L'appel s'affiche ici pendant une évacuation. ${roster().length} personne${roster().length > 1 ? 's' : ''} seront appelées.</p>`; return; }
   $('#roll').innerHTML = '<h2>Appel</h2>' + roster().sort((a, b) => order[statusOf(a.id)] - order[statusOf(b.id)]).map(p => {
     const s = statusOf(p.id), ck = S.checks[p.id];
-    const info = s === 'safe' ? `En sécurité · ${hm(ck.at)}${ck.point ? ' · ' + esc(ptName(ck.point)) : ''}${ck.auto ? ' · GPS' : ck.via ? ' · confirmé (Wi-Fi)' : ck.manual ? ' · manuel' : ''}`
+    const info = s === 'safe' ? `En sécurité · ${hm(ck.at)}${ck.point ? ' · ' + esc(ptName(ck.point)) : ''}${ck.auto ? ' · GPS' : ck.manual ? ' · manuel' : ''}`
       : s === 'help' ? `Demande d'aide · ${hm(ck.at)}` : s === 'dedans' ? `Encore dans le bâtiment · ${esc(ck.via || '')}` : s === 'sorti' ? `Sorti du bâtiment · ${hm(ck.at)}` : s === 'horszone' ? `Hors zone${ck.dist != null ? ' · ' + ck.dist + ' m' : ''}` : s === 'absent' ? 'Absent du site' : 'Pas encore pointé';
     const btns = ['safe', 'absent'].includes(s) ? `<button data-mark="clear" data-id="${esc(p.id)}">Annuler</button>`
       : `<button data-mark="safe" data-id="${esc(p.id)}" class="safe">Présent</button><button data-mark="absent" data-id="${esc(p.id)}">Absent</button>`;
@@ -1791,36 +1827,80 @@ function renderReg() {
     const pf = S.profile || {};
     $('#pfType').value = pf.type || 'employe'; $('#pfPrenom').value = pf.prenom || ''; $('#pfNom').value = pf.nom || ''; $('#pfTel').value = pf.tel || ''; $('#pfSoc').value = pf.societe || '';
   }
-  $('#pts').innerHTML = S.points.length ? S.points.map(p => `<div class="row"><div class="n"><b>${esc(p.name)}</b><span class="small muted">rayon ${p.radius} m · <a href="https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lng}#map=19/${p.lat}/${p.lng}" target="_blank" rel="noopener">${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}</a></span></div><button data-rmpt="${esc(p.id)}">Supprimer</button></div>`).join('') : '<p class="muted">Aucun point.</p>';
+  $('#pts').innerHTML = S.points.length ? S.points.map(p => `<div class="row"><div class="n"><b>${esc(p.name)}</b><span class="small muted">rayon ${p.radius} m · <a href="https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lng}#map=19/${p.lat}/${p.lng}" target="_blank" rel="noopener">${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}</a></span></div><span class="b"><button data-editpt="${esc(p.id)}">Modifier</button><button data-rmpt="${esc(p.id)}">Supprimer</button></span></div>`).join('') : '<p class="muted">Aucun point.</p>';
   $('#pers').innerHTML = S.people.length ? S.people.map(p => `<div class="row"><div class="n"><b>${esc(p.name)}</b></div><button data-rmper="${esc(p.id)}">Retirer</button></div>`).join('') : '<p class="muted">Personne d\'autre.</p>';
   $('#hist').innerHTML = S.history.length ? S.history.map(h => `<div class="row"><div class="n"><b>${new Date(h.startedAt).toLocaleDateString('fr-BE')} · ${hm(h.startedAt)} → ${hm(h.endedAt)}</b><span class="small muted">${h.safe}/${h.total} en sécurité${h.me?.status === 'safe' ? ` · moi : ${h.me.auto ? 'détecté par GPS' : 'pointé'} après ${Math.round((h.me.at - h.startedAt) / 1000)} s` : ' · moi : non confirmé'}</span></div></div>`).join('') : '<p class="muted">Aucun test.</p>';
 }
 
-function renderPresence() {
-  const p = presence(), box = $('#siteBox');
-  const cfg = (useGps() && S.site.bld) || (useWifi() && S.site.ips.length);
-  const label = {gps: 'GPS', wifi: 'Wi-Fi du site', both: 'GPS + Wi-Fi'}[S.method];
-  let head;
-  if (!cfg) head = '<p class="muted">Non configurée : définissez la zone du bâtiment ou le Wi-Fi du site dans Réglages.</p>';
-  else if (p.inside === null) head = `<p class="pres">Inconnu</p><p class="small muted">${useGps() && !pos ? 'Pas encore de position GPS. ' : ''}${useWifi() && !net.at ? 'Réseau pas encore vérifié.' : ''}</p>`;
-  else head = `<p class="pres ${p.inside ? 'in' : 'out'}">${p.inside ? 'Dans le bâtiment' : 'Hors du bâtiment'}</p>`;
-  const lines = [];
-  if (useWifi() && S.site.ips.length) lines.push(`Wi-Fi : ${net.busy ? 'vérification…' : net.err ? esc(net.err) : net.ip ? `${p.wifi ? 'connecté au réseau du site' : 'autre réseau'}${net.type ? ' (' + esc(net.type) + ')' : ''} · ${hm(net.at)}` : 'non vérifié'}`);
-  if (useGps() && S.site.bld) lines.push(`GPS : ${pos ? `${Math.round(dist(pos.lat, pos.lng, S.site.bld.lat, S.site.bld.lng))} m du centre du bâtiment (rayon ${S.site.bld.radius} m, précision ± ${Math.round(pos.acc)} m)` : 'pas de position'}`);
-  box.innerHTML = `<h2>Présence · ${label}</h2>${head}${lines.length ? `<p class="small muted">${lines.join('<br>')}</p>` : ''}
-    <div class="acts">${useWifi() && S.site.ips.length ? '<button id="netCheck2">Vérifier le réseau</button>' : ''}${useGps() && S.site.bld && watchId === null ? '<button id="gpsOn2">Lire le GPS</button>' : ''}</div>`;
-  renderSiteCfg();
+function presText(p) {
+  if (p.inside === null) return '<p class="pres">Inconnu</p>';
+  return p.inside ? `<p class="pres in">Dans « ${esc(p.building.name)} »</p>` : '<p class="pres out">Hors des bâtiments</p>';
 }
-function renderSiteCfg() {
-  document.querySelectorAll('#method button').forEach(b => { b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', b.dataset.m === S.method); });
-  $('#cfgGps').hidden = !useGps(); $('#cfgWifi').hidden = !useWifi();
-  const b = S.site.bld;
-  $('#bldInfo').innerHTML = b ? `Zone enregistrée : rayon ${b.radius} m · <a href="https://www.openstreetmap.org/?mlat=${b.lat}&mlon=${b.lng}#map=19/${b.lat}/${b.lng}" target="_blank" rel="noopener">${b.lat.toFixed(5)}, ${b.lng.toFixed(5)}</a> <button type="button" id="bldDel">Supprimer</button>` : '<span class="muted">Aucune zone enregistrée.</span>';
-  $('#netInfo').textContent = net.busy ? 'Vérification…' : net.err ? net.err : net.ip ? `Réseau actuel : ${net.ip}${S.site.ips.includes(net.ip) ? ' (déjà enregistré)' : ''}${net.type ? ' · ' + net.type : ''}` : '';
-  $('#ips').innerHTML = S.site.ips.map(ip => `<div class="row"><div class="n"><b>${esc(ip)}</b><span class="small muted">Wi-Fi du site</span></div><button type="button" data-rmip="${esc(ip)}">Retirer</button></div>`).join('') || '<p class="muted small">Aucun réseau enregistré.</p>';
+function presLines(p) {
+  const l = [];
+  if (anyNets()) l.push(`Wi-Fi : ${net.busy ? 'vérification…' : net.err ? esc(net.err) : net.ip ? (p.wifi ? esc(p.via[0]) : 'autre réseau') + (net.type ? ' (' + esc(net.type) + ')' : '') + ' · ' + hm(net.at) : 'non vérifié'}`);
+  if (anyLoc()) l.push(`GPS : ${pos ? `${Math.round(p.d)} m de « ${esc(p.near.name)} » (rayon ${p.near.radius} m, précision ± ${Math.round(pos.acc)} m)` : 'pas de position'}`);
+  return l.length ? `<p class="small muted">${l.join('<br>')}</p>` : '';
+}
+const presActs = () => `<div class="acts">${anyNets() ? '<button data-netcheck="1">Vérifier le réseau</button>' : ''}${anyLoc() && watchId === null ? '<button id="gpsOn2">Lire le GPS</button>' : ''}</div>`;
+function renderPresence() {
+  const p = presence();
+  $('#siteBox').innerHTML = S.buildings.length
+    ? `<h2>Présence</h2>${presText(p)}${presLines(p)}${presActs()}`
+    : '<h2>Présence</h2><p class="muted">Aucun bâtiment défini : créez-en un dans l\'onglet Bâtiments.</p><button data-t="bat">Créer un bâtiment</button>';
+  renderIn(); renderBuildings();
+}
+/** Liste des personnes dans le bâtiment : détection automatique (ce téléphone) + présences déclarées (QR code, accueil). */
+function renderIn() {
+  const box = $('#inBox'); if (!box) return;
+  if (!S.buildings.length) { box.innerHTML = '<h2>Dans le bâtiment</h2><p class="muted">Aucun bâtiment : créez-en un dans l\'onglet Bâtiments.</p><button data-t="bat">Créer un bâtiment</button>'; return; }
+  tidyVisits();
+  const p = presence(), rows = [], mv = myVisit();
+  if (p.inside) rows.push(`<div class="row"><span class="dot s"></span><div class="n"><b>${esc(S.me || 'Moi')} (moi)</b><span class="small muted">${esc(p.building.name)} · détecté : ${esc(p.via.join(', '))}${mv ? ' · entré à ' + hm(mv.inAt) : ''}</span></div></div>`);
+  visitorsIn().forEach(v => rows.push(`<div class="row"><span class="dot s"></span><div class="n"><b>${esc(fullName(v))}</b><span class="small muted">Visiteur${v.societe ? ' · ' + esc(v.societe) : ''} · <a href="tel:${esc(v.tel)}">${esc(v.tel)}</a> · déclaré (${esc(v.via)}) à ${hm(v.inAt)}</span></div><button data-vout="${esc(v.id)}">Départ</button></div>`));
+  const n = rows.length;
+  const meLine = p.inside ? '' : `<p class="small"><span class="dot ${p.inside === false ? 'a' : ''}"></span> Vous : ${p.inside === false ? 'hors des bâtiments' : 'présence inconnue'}${mv ? ` (présence déclarée à ${hm(mv.inAt)} mais non détectée)` : ''}</p>`;
+  box.innerHTML = `<h2>Dans le bâtiment</h2><p class="pres">${n} personne${n > 1 ? 's' : ''}</p>${rows.join('') || '<p class="muted">Personne n\'est détecté dans le bâtiment.</p>'}${meLine}${presLines(p)}${presActs()}
+    <p class="small muted">Version un seul téléphone : seule la présence de ce téléphone est détectée automatiquement. Les autres personnes apparaissent quand elles sont enregistrées par QR code ou à l'accueil.</p>`;
+}
+function renderBuildings() {
+  const p = presence();
+  $('#blds').innerHTML = S.buildings.length ? S.buildings.map(b => {
+    const here = p.building?.id === b.id;
+    const loc = hasLoc(b) ? `<a href="https://www.openstreetmap.org/?mlat=${b.lat}&mlon=${b.lng}#map=19/${b.lat}/${b.lng}" target="_blank" rel="noopener">${b.lat.toFixed(5)}, ${b.lng.toFixed(5)}</a> · rayon ${b.radius} m` : 'pas de localisation';
+    const nets = b.nets.length ? b.nets.map(n => esc(n.name)).join(', ') : 'aucun Wi-Fi';
+    return `<div class="row"><span class="dot ${here ? 's' : 'a'}"></span><div class="n"><b>${esc(b.name)}</b><span class="small muted">${loc}<br>Wi-Fi : ${nets}${here ? '<br><b>Vous y êtes détecté</b>' : ''}</span></div>
+      <span class="b"><button data-editbld="${esc(b.id)}">Modifier</button><button data-delbld="${esc(b.id)}" class="${delBld === b.id ? 'help' : ''}">${delBld === b.id ? 'Confirmer' : 'Supprimer'}</button></span></div>`;
+  }).join('') : '<p class="muted">Aucun bâtiment.</p>';
+}
+/* Éditeur de bâtiment : on modifie une copie, enregistrée seulement à la validation. */
+function openDraft(b) {
+  draft = b ? JSON.parse(JSON.stringify(b)) : {id: null, name: '', lat: null, lng: null, radius: 30, nets: []};
+  draft.oldName = draft.name; editNet = null;
+  $('#bldTitle').textContent = b ? `Modifier « ${b.name} »` : 'Nouveau bâtiment';
+  $('#bName').value = draft.name; $('#bLat').value = hasLoc(draft) ? draft.lat : ''; $('#bLng').value = hasLoc(draft) ? draft.lng : '';
+  $('#bRad').value = draft.radius; $('#bRadOut').textContent = draft.radius + ' m'; $('#bNetName').value = '';
+  $('#fBld').hidden = false; renderDraftNets();
+  $('#fBld').scrollIntoView({behavior: 'smooth', block: 'start'});
+  if (anyNets() || !net.at) checkNet();
+}
+function closeDraft() { draft = null; editNet = null; $('#fBld').hidden = true; }
+const draftView = () => ({name: $('#bName').value.trim() || 'Bâtiment', nets: draft.nets});
+function renderDraftNets() {
+  if (!draft) return;
+  $('#bNetName').placeholder = defaultNetName(draftView());
+  const other = net.ip && netOf(net.ip);
+  $('#bNetInfo').textContent = net.busy ? 'Vérification du réseau…' : net.err ? net.err : net.ip ? `Réseau actuel : ${net.ip}${net.type ? ' · ' + net.type : ''}${draft.nets.some(n => n.ip === net.ip) ? ' (déjà dans ce bâtiment)' : other && other.b.id !== draft.id ? ` (déjà utilisé par « ${other.b.name} »)` : ''}` : '';
+  $('#bNets').innerHTML = draft.nets.map(n => editNet === n.ip
+    ? `<div class="row"><div class="n"><label>Nom du réseau<input id="bNetRename" value="${esc(n.name)}" autocomplete="off"></label><span class="small muted">${esc(n.ip)}</span></div><span class="b"><button type="button" class="go" data-netok="${esc(n.ip)}">OK</button><button type="button" data-netcancel="1">Annuler</button></span></div>`
+    : `<div class="row"><div class="n"><b>${esc(n.name)}</b><span class="small muted">${esc(n.ip)}</span></div><span class="b"><button type="button" data-renip="${esc(n.ip)}">Renommer</button><button type="button" data-rmip="${esc(n.ip)}">Retirer</button></span></div>`).join('')
+    || '<p class="muted small">Aucun réseau Wi-Fi pour ce bâtiment.</p>';
 }
 function render() { renderBand(); renderMe(); renderPresence(); renderGps(); renderRoll(); renderReg(); renderPres(); }
 function goTab(t) {
+  if (t === 'pres' && anyLoc()) startWatch();
+  else if (t !== 'moi' && !S.alert && !S.countdown && watchId !== null && !pos) stopWatch();
+  if (t === 'pres' && anyNets()) checkNet();
   document.querySelectorAll('nav button').forEach(x => x.classList.toggle('cur', x.dataset.t === t));
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('cur', v.id === 'v-' + t));
   scrollTo(0, 0);
@@ -1846,30 +1926,50 @@ document.addEventListener('click', e => {
   if (b.id === 'qrTest') return handlePresence();
   if (b.id === 'showBtn' || b.id === 'qrShow') return showQr();
   if (b.id === 'showClose') return hideQr();
-  if (d.m) { S.method = d.m; save(); if (useGps() && (S.alert || S.countdown)) startWatch(); netLoop(); return render(); }
-  if (b.id === 'netCheck' || b.id === 'netCheck2') return checkNet();
+  if (d.netcheck) return checkNet();
   if (b.id === 'gpsOn2') { startWatch(); return render(); }
-  if (b.id === 'netSave') return (async () => {
+  if (b.id === 'bldNew') return openDraft(null);
+  if (b.id === 'bldCancel') return closeDraft();
+  if (d.editbld) { delBld = null; return openDraft(S.buildings.find(x => x.id === d.editbld)); }
+  if (d.delbld) {
+    if (delBld !== d.delbld) { delBld = d.delbld; return renderBuildings(); }
+    S.buildings = S.buildings.filter(x => x.id !== d.delbld); delBld = null;
+    if (draft?.id === d.delbld) closeDraft();
+    save(); netLoop(); return render();
+  }
+  if (b.id === 'bNetAdd') return (async () => {
     await checkNet();
     if (!net.ip) return warn('Impossible de lire l\'adresse du réseau. Vérifiez la connexion internet.');
-    if (net.type === 'cellular') return warn('Le téléphone est sur le réseau mobile : connectez-vous au Wi-Fi du site.');
-    if (!S.site.ips.includes(net.ip)) S.site.ips.push(net.ip);
-    save(); netLoop(); warn('Réseau enregistré comme Wi-Fi du site.'); render();
+    if (net.type === 'cellular') return warn('Le téléphone est sur le réseau mobile : connectez-vous au Wi-Fi du bâtiment.');
+    const other = netOf(net.ip);
+    if (other && other.b.id !== draft.id) return warn(`Ce réseau est déjà enregistré pour « ${other.b.name} ».`);
+    const name = $('#bNetName').value.trim() || defaultNetName(draftView()), known = draft.nets.find(n => n.ip === net.ip);
+    if (known) known.name = name; else draft.nets.push({ip: net.ip, name});
+    $('#bNetName').value = ''; warn(`Réseau « ${name} » ajouté. Pensez à enregistrer le bâtiment.`); renderDraftNets();
   })();
-  if (d.rmip) { S.site.ips = S.site.ips.filter(x => x !== d.rmip); save(); netLoop(); return render(); }
-  if (b.id === 'bldDel') { S.site.bld = null; save(); return render(); }
-  if (b.id === 'bldHere') {
+  if (d.rmip) { draft.nets = draft.nets.filter(x => x.ip !== d.rmip); return renderDraftNets(); }
+  if (d.renip) { editNet = d.renip; renderDraftNets(); $('#bNetRename')?.focus(); return; }
+  if (d.netcancel) { editNet = null; return renderDraftNets(); }
+  if (d.netok) { const n = draft.nets.find(x => x.ip === d.netok); if (n) n.name = $('#bNetRename').value.trim() || defaultNetName(draftView()); editNet = null; return renderDraftNets(); }
+  if (b.id === 'bHere') {
     if (!navigator.geolocation || !isSecureContext) return warn('Le GPS demande une page en HTTPS.');
     b.textContent = 'Localisation…'; b.disabled = true;
     navigator.geolocation.getCurrentPosition(g => {
-      $('#bldLat').value = g.coords.latitude.toFixed(6); $('#bldLng').value = g.coords.longitude.toFixed(6);
-      warn(`Position relevée (précision ± ${Math.round(g.coords.accuracy)} m).`);
+      $('#bLat').value = g.coords.latitude.toFixed(6); $('#bLng').value = g.coords.longitude.toFixed(6);
+      warn(`Position relevée (précision ± ${Math.round(g.coords.accuracy)} m).${g.coords.accuracy > 30 ? ' Précision faible : attendez quelques secondes à découvert et recommencez.' : ''}`);
       b.textContent = 'Ma position actuelle'; b.disabled = false;
     }, err => { warn(gpsErr(err)); b.textContent = 'Ma position actuelle'; b.disabled = false; }, {enableHighAccuracy: true, timeout: 20000, maximumAge: 0});
     return;
   }
+  if (d.editpt) {
+    const p = S.points.find(x => x.id === d.editpt); if (!p) return;
+    editPt = p.id; $('#ptName').value = p.name; $('#ptRad').value = p.radius; $('#ptLat').value = p.lat; $('#ptLng').value = p.lng;
+    $('#ptSubmit').textContent = 'Enregistrer les modifications'; $('#ptCancel').hidden = false;
+    $('#fPt').scrollIntoView({behavior: 'smooth', block: 'center'}); return;
+  }
+  if (b.id === 'ptCancel') return resetPtForm();
   if (b.id === 'go') { prepAudio(); return startAlert(); }
-  if (b.id === 'go60') { prepAudio(); S.countdown = Date.now() + 60000; save(); keepAwake(true); if (useGps()) startWatch(); return render(); }
+  if (b.id === 'go60') { prepAudio(); S.countdown = Date.now() + 60000; save(); keepAwake(true); startWatch(); return render(); }
   if (b.id === 'cancel') { S.countdown = null; save(); keepAwake(false); return render(); }
   if (b.id === 'end') { confirmEnd = true; return renderBand(); }
   if (b.id === 'endNo') { confirmEnd = false; return renderBand(); }
@@ -1879,7 +1979,7 @@ document.addEventListener('click', e => {
   if (b.id === 'gpsOn') { startWatch(); return renderGps(); }
   if (b.id === 'gpsOff') { stopWatch(); pos = null; return renderGps(); }
   if (d.mark) return mark(d.id, d.mark, {manual: true});
-  if (d.rmpt) { S.points = S.points.filter(p => p.id !== d.rmpt); save(); return render(); }
+  if (d.rmpt) { S.points = S.points.filter(p => p.id !== d.rmpt); if (editPt === d.rmpt) resetPtForm(); save(); return render(); }
   if (d.rmper) { S.people = S.people.filter(p => p.id !== d.rmper); save(); return render(); }
   if (b.id === 'reset') {
     if (b.dataset.sure) { localStorage.removeItem(KEY); location.reload(); return; }
@@ -1923,17 +2023,36 @@ $('#fPt').addEventListener('submit', e => {
   e.preventDefault();
   const lat = parseFloat($('#ptLat').value.replace(',', '.')), lng = parseFloat($('#ptLng').value.replace(',', '.'));
   if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return warn('Latitude ou longitude invalide.');
-  S.points.push({id: uid(), name: $('#ptName').value.trim(), lat, lng, radius: Math.min(500, Math.max(10, Number($('#ptRad').value) || 40))});
-  save(); e.target.reset(); $('#ptRad').value = 40; warn('Point ajouté.'); render();
+  const data = {name: $('#ptName').value.trim(), lat, lng, radius: Math.min(500, Math.max(10, Number($('#ptRad').value) || 40))};
+  const clashB = S.buildings.find(b => hasLoc(b) && dist(lat, lng, b.lat, b.lng) < b.radius + data.radius), clash = !!clashB;
+  const existing = editPt && S.points.find(p => p.id === editPt);
+  if (existing) Object.assign(existing, data); else S.points.push({id: uid(), ...data});
+  save(); resetPtForm(); render();
+  warn((existing ? `Point « ${data.name} » modifié.` : 'Point ajouté.') + (clash ? ` Attention : il touche le rayon de « ${clashB.name} », une personne à ce point serait vue comme encore dans le bâtiment.` : ''));
 });
+function resetPtForm() { editPt = null; $('#fPt').reset(); $('#ptRad').value = 40; $('#ptSubmit').textContent = 'Ajouter le point'; $('#ptCancel').hidden = true; }
+$('#bRad').addEventListener('input', e => { $('#bRadOut').textContent = e.target.value + ' m'; });
+$('#bName').addEventListener('input', renderDraftNets);
 $('#fBld').addEventListener('submit', e => {
   e.preventDefault();
-  const lat = parseFloat($('#bldLat').value.replace(',', '.')), lng = parseFloat($('#bldLng').value.replace(',', '.'));
-  if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return warn('Latitude ou longitude invalide.');
-  const radius = Math.min(500, Math.max(10, Number($('#bldRad').value) || 30));
-  const clash = S.points.find(p => dist(lat, lng, p.lat, p.lng) < radius + p.radius);
-  S.site.bld = {lat, lng, radius}; save(); render();
-  warn(clash ? `Zone enregistrée. Attention : elle chevauche le point « ${clash.name} ». Une personne à ce point serait vue comme encore dans le bâtiment.` : 'Zone du bâtiment enregistrée.');
+  const name = $('#bName').value.trim(); if (!name) return warn('Donnez un nom au bâtiment.');
+  const ls = $('#bLat').value.trim(), gs = $('#bLng').value.trim();
+  let lat = null, lng = null;
+  if (ls || gs) {
+    lat = parseFloat(ls.replace(',', '.')); lng = parseFloat(gs.replace(',', '.'));
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return warn('Latitude ou longitude invalide (laissez les deux vides pour un bâtiment sans localisation).');
+  }
+  if (lat === null && !draft.nets.length) return warn('Ajoutez une localisation ou au moins un réseau Wi-Fi.');
+  const radius = Number($('#bRad').value) || 30;
+  // les réseaux qui portent encore le nom par défaut suivent le nouveau nom du bâtiment
+  const oldBase = `${draft.oldName || 'Bâtiment'} - Wi-Fi`;
+  if (draft.oldName && draft.oldName !== name) draft.nets.forEach(n => { if (n.name === oldBase || n.name.startsWith(oldBase + ' ')) n.name = n.name.replace(oldBase, `${name} - Wi-Fi`); });
+  const data = {name, lat, lng, radius, nets: draft.nets};
+  const existing = draft.id && S.buildings.find(x => x.id === draft.id);
+  if (existing) Object.assign(existing, data); else S.buildings.push({id: newId(), ...data});
+  const clash = lat !== null && S.points.find(pt => dist(lat, lng, pt.lat, pt.lng) < radius + pt.radius);
+  closeDraft(); save(); netLoop(); render();
+  warn(`Bâtiment « ${name} » enregistré.` + (clash ? ` Attention : son rayon touche le point de rassemblement « ${clash.name} » ; une personne à ce point serait vue comme encore dans le bâtiment.` : ''));
 });
 $('#fPer').addEventListener('submit', e => { e.preventDefault(); const n = $('#perName').value.trim(); if (!n) return; S.people.push({id: uid(), name: n}); save(); e.target.reset(); render(); });
 
@@ -1945,7 +2064,7 @@ ticker = setInterval(() => {
 document.addEventListener('visibilitychange', () => { if (!document.hidden && (S.alert || S.countdown || !$('#show').hidden)) keepAwake(true); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#show').hidden) hideQr(); });
 
-if (S.alert || S.countdown) { if (useGps()) startWatch(); keepAwake(true); }
+if (S.alert || S.countdown) { startWatch(); keepAwake(true); }
 netLoop();
 tidyVisits();
 render();
