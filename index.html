@@ -118,7 +118,7 @@ nav button.cur{color:var(--ink);box-shadow:inset 0 3px 0 var(--blue)}
         <label>Nom<input id="visNom" required autocomplete="off"></label>
         <label>Téléphone<input id="visTel" type="tel" inputmode="tel" required autocomplete="off"></label>
         <label>Société<input id="visSoc" required autocomplete="off"></label>
-        <label>Personne visitée<input id="visHost" autocomplete="off" placeholder="optionnel"></label>
+        <label>Hôte<select id="visHost"></select></label>
         <label id="visBldL">Bâtiment<select id="visBld"></select></label>
       </div>
       <label class="chk"><input type="checkbox" id="visWifi"> Partager l'accès au réseau Wi-Fi</label>
@@ -133,6 +133,16 @@ nav button.cur{color:var(--ink);box-shadow:inset 0 3px 0 var(--blue)}
       <button class="big go">Générer le QR code du visiteur</button>
     </form>
     <div class="card"><h2>Visiteurs sur site</h2><div id="visList"></div></div>
+    <div class="card" id="empCard">
+      <h2>Employés pouvant recevoir des visiteurs</h2>
+      <p class="small muted">Vous êtes l'hôte par défaut (votre profil). Ajoutez vos collègues pour pouvoir les choisir comme hôte : le visiteur verra leur nom et pourra les appeler.</p>
+      <form id="fEmp" class="grid2">
+        <label>Nom et prénom<input id="empName" required autocomplete="off"></label>
+        <label>Téléphone<input id="empTel" type="tel" inputmode="tel" required autocomplete="off"></label>
+        <button>Ajouter</button>
+      </form>
+      <div id="empList"></div>
+    </div>
   </section>
 
   <section id="v-guest" class="view"></section>
@@ -1531,6 +1541,12 @@ S.wifiSeen = S.wifiSeen || null;       // dernière fois où le Wi-Fi d'un bâti
 let candIn = null;                     // entrée détectée, confirmée après 10 s
 S.guestWifi = S.guestWifi || {ssid: '', pass: '', sec: 'WPA', share: false};
 S.guest = S.guest || null;                   // mode visiteur ouvert par QR code
+S.employees = S.employees || [];             // annuaire des hôtes possibles : {id, name, tel}
+/** Hôtes possibles : moi (profil employé) puis les collègues de l'annuaire. */
+function hostList() {
+  const me = S.profile && S.profile.type !== 'visiteur' ? [{id: 'me', name: [S.profile.prenom, S.profile.nom].filter(Boolean).join(' ') || 'Moi', tel: S.profile.tel || '', me: true}] : [];
+  return [...me, ...S.employees];
+}
 let visShown = null;
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 const ME = 'me';
@@ -1823,13 +1839,22 @@ function visitorPayload(v) {
   const b = S.buildings.find(x => x.id === v.bid);
   const o = {v: 1, i: v.id, p: v.prenom, n: v.nom, t: v.tel, s: v.societe, a: v.inAt};
   if (v.host) o.h = v.host;
+  if (v.hostTel) o.ht = v.hostTel;
   if (b) o.b = {n: b.name, r: b.radius, w: b.nets.map(x => x.ip), ...(hasLoc(b) ? {la: +b.lat.toFixed(6), lo: +b.lng.toFixed(6)} : {})};
   if (v.share && S.guestWifi.ssid) o.w = {s: S.guestWifi.ssid, k: S.guestWifi.sec === 'nopass' ? '' : S.guestWifi.pass, e: S.guestWifi.sec};
+  // la liste des hôtes permet au visiteur d'en choisir un autre ; omise si le QR code deviendrait trop dense
+  const hs = hostList().slice(0, 12).map(h => [h.name, h.tel || '']);
+  if (hs.length > 1 && JSON.stringify({...o, hs}).length <= 900) o.hs = hs;
   return o;
 }
 const visitorAppUrl = () => new URL('visiteur.html', location.href).href.split('#')[0];
 const visitorUrl = v => visitorAppUrl() + '#v=' + b64e(visitorPayload(v));
 function renderVis() {
+  const hs = $('#visHost'), hk = hs.value, hl = hostList();
+  hs.innerHTML = hl.map(h => `<option value="${esc(h.id)}">${esc(h.name)}${h.me ? ' (moi)' : ''}</option>`).join('') + '<option value="">Aucun hôte précisé</option>';
+  hs.value = hk && hl.some(h => h.id === hk) ? hk : (hl[0]?.id || '');
+  $('#empList').innerHTML = hl.length ? hl.map(h => `<div class="row"><div class="n"><b>${esc(h.name)}${h.me ? ' (moi)' : ''}</b><span class="small muted">${h.tel ? esc(h.tel) : 'pas de numéro'}${h.me ? ' · modifiable dans Profil' : ''}</span></div>${h.me ? '' : `<button type="button" data-rmemp="${esc(h.id)}">Retirer</button>`}</div>`).join('')
+    : '<p class="muted small">Enregistrez votre profil (onglet Profil) pour être l\'hôte par défaut.</p>';
   const sel = $('#visBld'), keep = sel.value;
   sel.innerHTML = S.buildings.map(b => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('');
   if (keep && S.buildings.some(b => b.id === keep)) sel.value = keep;
@@ -1839,7 +1864,7 @@ function renderVis() {
     $('#wSsid').value = S.guestWifi.ssid || ''; $('#wPass').value = S.guestWifi.pass || ''; $('#wSec').value = S.guestWifi.sec || 'WPA';
   }
   const list = visitorsIn();
-  $('#visList').innerHTML = list.length ? list.map(v => `<div class="row"><span class="dot s"></span><div class="n"><b>${esc(fullName(v))}</b><span class="small muted">${esc(v.societe || '')} · <a href="tel:${esc(v.tel)}">${esc(v.tel)}</a>${v.host ? ' · visite ' + esc(v.host) : ''}<br>arrivé à ${hm(v.inAt)}${v.share ? ' · Wi-Fi partagé' : ''}</span></div><span class="b"><button data-visqr="${esc(v.id)}">QR code</button><button data-vout="${esc(v.id)}">Départ</button></span></div>`).join('')
+  $('#visList').innerHTML = list.length ? list.map(v => `<div class="row"><span class="dot s"></span><div class="n"><b>${esc(fullName(v))}</b><span class="small muted">${esc(v.societe || '')} · <a href="tel:${esc(v.tel)}">${esc(v.tel)}</a>${v.host ? ' · hôte : ' + esc(v.host) : ''}<br>arrivé à ${hm(v.inAt)}${v.share ? ' · Wi-Fi partagé' : ''}</span></div><span class="b"><button data-visqr="${esc(v.id)}">QR code</button><button data-vout="${esc(v.id)}">Départ</button></span></div>`).join('')
     : '<p class="muted">Aucun visiteur sur site.</p>';
   const v = visShown && S.visits.find(x => x.id === visShown), box = $('#visQr');
   box.hidden = !v; $('#fVis').hidden = !!v;
@@ -2179,6 +2204,7 @@ document.addEventListener('click', e => {
   if (b.id === 'qrTest') return handlePresence();
   if (d.manin) return setManual('in', d.manin === '-' ? null : d.manin, 'déclaration');
   if (d.manout) return setManual('out');
+  if (d.rmemp) { S.employees = S.employees.filter(x => x.id !== d.rmemp); save(); return render(); }
   if (d.visqr) { visShown = d.visqr; renderVis(); scrollTo(0, 0); return; }
   if (b.id === 'visDone') { visShown = null; renderVis(); scrollTo(0, 0); return; }
   if (d.full) {
@@ -2258,10 +2284,19 @@ document.addEventListener('change', e => {
   if (e.target.id === 'gAuto') { S.guest.auto = e.target.checked; save(); if (S.guest.auto) guestSensors(); else if (!S.alert) stopWatch(); netLoop(); return render(); }
   if (e.target.id === 'visWifi') { $('#visWifiCfg').hidden = !e.target.checked; }
 });
+$('#fEmp').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = $('#empName').value.trim(), tel = $('#empTel').value.trim();
+  if (!name) return;
+  if (!/^[+0-9 ()./-]{6,20}$/.test(tel)) return warn('Numéro de téléphone invalide.');
+  S.employees.push({id: uid(), name, tel}); S.employees.sort((a, b) => a.name.localeCompare(b.name));
+  save(); e.target.reset(); render(); warn(`${name} ajouté à la liste des hôtes.`);
+});
 $('#fVis').addEventListener('submit', e => {
   e.preventDefault();
   const g = id => $('#' + id).value.trim();
-  const data = {prenom: g('visPrenom'), nom: g('visNom'), tel: g('visTel'), societe: g('visSoc'), host: g('visHost')};
+  const host = hostList().find(h => h.id === $('#visHost').value);
+  const data = {prenom: g('visPrenom'), nom: g('visNom'), tel: g('visTel'), societe: g('visSoc'), host: host?.name || '', hostTel: host?.tel || ''};
   if (!/^[+0-9 ()./-]{6,20}$/.test(data.tel)) return warn('Numéro de téléphone invalide.');
   const share = $('#visWifi').checked;
   if (share) {
@@ -2272,7 +2307,8 @@ $('#fVis').addEventListener('submit', e => {
   } else S.guestWifi.share = false;
   const v = {id: uid(), who: 'visitor', type: 'visiteur', ...data, bid: $('#visBld').value || S.buildings[0]?.id || null, inAt: Date.now(), via: 'accueil', share};
   S.visits.unshift(v); logEv('in', fullName(v), 'visiteur', v.bid, 'accueil'); visShown = v.id; save();
-  ['visPrenom', 'visNom', 'visTel', 'visSoc', 'visHost'].forEach(id => { $('#' + id).value = ''; });
+  ['visPrenom', 'visNom', 'visTel', 'visSoc'].forEach(id => { $('#' + id).value = ''; });
+  $('#visHost').value = hostList()[0]?.id || '';
   warn(''); render(); scrollTo(0, 0);
 });
 $('#fMe').addEventListener('submit', e => {
