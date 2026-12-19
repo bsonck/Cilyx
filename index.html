@@ -195,6 +195,10 @@ nav button.cur{color:var(--ink);box-shadow:inset 0 3px 0 var(--blue)}
   <button data-t="reg">Profil</button>
 </nav>
 
+<script>
+/* Filet de sécurité : une erreur inattendue s'affiche à l'écran au lieu de bloquer l'app en silence. */
+addEventListener('error', e => { const w = document.getElementById('warn'); if (w) { w.hidden = false; w.textContent = 'Erreur de l\'app : ' + (e.message || 'inconnue') + '. Envoyez une capture de ce message.'; } });
+</script>
 <div id="scan" hidden><video id="scanVideo" playsinline muted></video><p style="color:#fff">Visez le QR code « présence »</p><button id="scanClose">Fermer</button></div>
 <div id="show" hidden role="dialog" aria-modal="true" aria-label="QR code">
   <h1 id="showTitle">Présence dans le bâtiment</h1>
@@ -1516,7 +1520,8 @@ S.people = [];
    Il ne change que sur un événement : déclaration, détection d'entrée, sortie de la zone GPS, Wi-Fi perdu 5 min.
    Couper le Wi-Fi ou le GPS ne le modifie pas. seen : la détection a vu la personne dans ce bâtiment. */
 if (!S.status) {
-  const m = S.manual && S.manual.at >= dayStart() ? S.manual : null, a = S.autoState && S.autoState.at >= dayStart() ? S.autoState : null;
+  const today0 = new Date().setHours(0, 0, 0, 0);   // (dayStart n'est pas encore défini ici)
+  const m = S.manual && S.manual.at >= today0 ? S.manual : null, a = S.autoState && S.autoState.at >= today0 ? S.autoState : null;
   if (m) S.status = {state: m.state, bid: m.bid || null, at: m.at, via: 'déclaration', auto: false, seen: false};
   else if (a) S.status = {state: a.key === 'out' ? 'out' : 'in', bid: a.key === 'out' ? null : a.key.slice(3), at: a.at, via: 'détection', auto: true, seen: a.key !== 'out'};
 }
