@@ -1,0 +1,1957 @@
+<!DOCTYPE html>
+<html lang="fr"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0a5cff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Évacuation">
+<title>Évacuation – test</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' fill='%2300a05a'/%3E%3Cpath fill='%23fff' d='M60 330h80v-40l60 60-60 60v-40H60z'/%3E%3Ccircle fill='%23fff' cx='300' cy='120' r='44'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:light dark;--bg:#fff;--ink:#10141a;--mute:#5b6472;--line:#e3e6eb;--card:#f4f6f8;--red:#e6261f;--green:#00a05a;--blue:#0a5cff;--amber:#ffb400}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1116;--ink:#eef1f5;--mute:#9aa3b2;--line:#262c36;--card:#171c24}}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+h1,h2{line-height:1.08;margin:0}h2{font-size:20px}
+button,input,select{font:inherit;font-size:16px}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:10px 16px;font-weight:600;background:var(--line);color:var(--ink)}
+button:disabled{opacity:.5}
+button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+input{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+main{max-width:720px;margin:0 auto;padding:16px}
+.muted{color:var(--mute)}.small{font-size:13px}
+#band{padding:24px 16px;padding-top:calc(24px + env(safe-area-inset-top));color:#fff;background:var(--blue)}
+#band.on{background:var(--red)}#band.wait{background:#b45309}
+#band .in{max-width:720px;margin:0 auto;display:grid;gap:14px}
+#band h1{font-size:clamp(30px,8vw,44px);font-weight:800}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.k{background:rgba(255,255,255,.16);border-radius:12px;padding:10px 12px;font-size:14px}
+.k b{display:block;font-size:30px;line-height:1.1}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+#band button{background:#fff;color:var(--blue)}#band.on button{color:var(--red)}#band.wait button{color:#b45309}
+.view{display:none}.view.cur{display:grid;gap:16px}
+.card{background:var(--card);border-radius:16px;padding:16px;display:grid;gap:12px}
+.big{min-height:72px;font-size:20px;border-radius:16px;width:100%}
+.safe{background:var(--green);color:#fff}.help{background:var(--red);color:#fff}.go{background:var(--blue);color:#fff}
+.row{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.row .n{flex:1 1 160px}.row .n b{display:block}.row .b{display:flex;gap:6px}
+.row button{padding:8px 12px;min-height:40px;font-size:14px}
+.dot{width:12px;height:12px;border-radius:50%;flex:none;background:var(--amber);display:inline-block}
+.dot.s{background:var(--green)}.dot.h{background:var(--red)}.dot.a{background:var(--mute)}.dot.z{background:#ff7a1a}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end}
+h3{font-size:16px;margin:8px 0 4px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button[aria-checked=true]{background:var(--ink);color:var(--bg)}
+.pres{font-size:24px;font-weight:800;line-height:1.15}.pres.in{color:var(--red)}.pres.out{color:var(--green)}
+select{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.qr{display:grid;justify-items:center;gap:8px;background:#fff;color:#10141a;border-radius:12px;padding:16px;text-align:center}
+.qr svg{width:min(260px,70vw);height:auto}
+.ok{font-size:24px;font-weight:800;color:var(--green);line-height:1.15}
+#scan{position:fixed;inset:0;background:#000;z-index:10;display:grid;place-items:center;gap:12px;padding:16px}
+#scan video{width:100%;max-width:480px;border-radius:12px}
+#show{position:fixed;inset:0;z-index:11;background:#fff;color:#10141a;display:grid;grid-template-rows:auto 1fr auto auto;justify-items:center;align-items:center;gap:12px;padding:calc(20px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom));text-align:center}
+#show h1{font-size:clamp(24px,7vw,36px);color:#10141a}
+#show .code svg{width:min(88vw,62vh);height:auto;display:block}
+#show p{margin:0;font-size:17px;max-width:30em}
+#show button{background:#10141a;color:#fff;min-width:160px}
+#poster{display:none}
+@media print{body>*{display:none!important}#poster{display:grid!important;place-items:center;gap:24px;height:100vh;text-align:center;font:24px system-ui;color:#000;background:#fff}
+#poster h1{font-size:48px;margin:0}#poster svg{width:12cm;height:12cm}}
+label.chk{display:flex;align-items:center;gap:10px;font-weight:400;font-size:15px}label.chk input{width:24px;height:24px;min-height:0}
+label{display:grid;gap:4px;font-size:14px;font-weight:600}
+.gps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.gps div{background:var(--bg);border-radius:10px;padding:10px 12px;font-size:13px}
+.gps b{display:block;font-size:22px}
+.meter{height:12px;border-radius:6px;background:var(--line);overflow:hidden}.meter i{display:block;height:100%;background:var(--green);transition:width .4s}
+nav{position:fixed;inset:auto 0 0 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{background:none;border-radius:0;min-height:64px;font-size:14px;color:var(--mute)}
+nav button.cur{color:var(--ink);box-shadow:inset 0 3px 0 var(--blue)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+
+<header id="band"><div class="in">
+  <h1 id="bTitle"></h1>
+  <div id="bSub"></div>
+  <div id="bKpis" class="kpis" hidden></div>
+  <div id="bActs" class="acts"></div>
+</div></header>
+
+<main>
+  <p id="warn" class="card small" hidden></p>
+
+  <section id="v-moi" class="view cur">
+    <div id="meBox" class="card"></div>
+    <div id="siteBox" class="card"></div>
+    <div id="gpsBox" class="card"></div>
+    <p class="small muted">Version de test sur un seul appareil : les données restent sur ce téléphone. Urgence vitale : <b>112</b>.</p>
+  </section>
+
+  <section id="v-pres" class="view">
+    <div id="presBox" class="card"></div>
+    <div class="card"><h2>Registre du jour</h2><div id="visits"></div><div class="acts"><button id="kiosk">Enregistrer un visiteur sur ce téléphone</button></div></div>
+  </section>
+
+  <section id="v-appel" class="view"><div class="card" id="roll"></div></section>
+
+  <section id="v-reg" class="view">
+    <div class="card">
+      <h2>Mon profil</h2>
+      <p class="small muted">Enregistré sur ce téléphone : un scan du QR code « présence » vous inscrit alors automatiquement.</p>
+      <form id="fMe" class="grid2">
+        <label>Je suis<select id="pfType"><option value="employe">Employé</option><option value="visiteur">Visiteur / sous-traitant</option></select></label>
+        <label>Prénom<input id="pfPrenom" required autocomplete="given-name"></label>
+        <label>Nom<input id="pfNom" required autocomplete="family-name"></label>
+        <label>Téléphone<input id="pfTel" type="tel" required autocomplete="tel" inputmode="tel"></label>
+        <label>Société<input id="pfSoc" autocomplete="organization"></label>
+        <button class="go">Enregistrer le profil</button>
+      </form>
+    </div>
+    <div class="card">
+      <h2>QR code « présence dans le bâtiment »</h2>
+      <p class="small muted">À afficher à l'entrée. En le scannant avec l'appareil photo, un employé est inscrit automatiquement ; un visiteur est invité à encoder ses coordonnées.</p>
+      <div id="qrBox"></div>
+    </div>
+    <div class="card">
+      <h2>Points de rassemblement</h2>
+      <p class="small muted">Placez-vous au centre du point, à découvert, et touchez « Ma position actuelle ».</p>
+      <form id="fPt" class="grid2">
+        <label>Nom du point<input id="ptName" required autocomplete="off" placeholder="ex. Parking nord"></label>
+        <label>Rayon (m)<input id="ptRad" type="number" min="10" max="500" value="40" inputmode="numeric"></label>
+        <label>Latitude<input id="ptLat" required inputmode="decimal" autocomplete="off"></label>
+        <label>Longitude<input id="ptLng" required inputmode="decimal" autocomplete="off"></label>
+        <button type="button" id="ptHere">Ma position actuelle</button>
+        <button class="go">Ajouter le point</button>
+      </form>
+      <div id="pts"></div>
+    </div>
+    <div class="card">
+      <h2>Autres personnes</h2>
+      <p class="small muted">Pour simuler l'appel : ces personnes sont pointées à la main dans l'onglet Appel.</p>
+      <form id="fPer" class="grid2"><label>Nom<input id="perName" required autocomplete="off"></label><button>Ajouter</button></form>
+      <div id="pers"></div>
+    </div>
+    <div class="card">
+      <h2>Détection du bâtiment</h2>
+      <p class="small muted">Sert à savoir si vous êtes encore dans le bâtiment. Pendant une évacuation, une personne détectée à l'intérieur est signalée en rouge.</p>
+      <div class="chips" id="method" role="radiogroup" aria-label="Méthode de détection">
+        <button type="button" data-m="gps">GPS</button><button type="button" data-m="wifi">Wi-Fi du site</button><button type="button" data-m="both">Les deux</button>
+      </div>
+      <div id="cfgGps">
+        <h3>Zone du bâtiment (GPS)</h3>
+        <p class="small muted">Placez-vous au centre du bâtiment et réglez un rayon qui couvre tout le bâtiment, sans toucher le point de rassemblement. À l'intérieur, la précision GPS se dégrade (souvent ± 20 à 50 m).</p>
+        <form id="fBld" class="grid2">
+          <label>Rayon (m)<input id="bldRad" type="number" min="10" max="500" value="30" inputmode="numeric"></label>
+          <label>Latitude<input id="bldLat" inputmode="decimal" autocomplete="off"></label>
+          <label>Longitude<input id="bldLng" inputmode="decimal" autocomplete="off"></label>
+          <button type="button" id="bldHere">Ma position actuelle</button>
+          <button class="go">Enregistrer la zone</button>
+        </form>
+        <div id="bldInfo" class="small"></div>
+      </div>
+      <div id="cfgWifi">
+        <h3>Wi-Fi du site</h3>
+        <p class="small muted">Les navigateurs ne donnent jamais le nom du Wi-Fi. L'app reconnaît donc la connexion internet du site par son adresse publique. Connectez-vous au Wi-Fi du bâtiment (désactivez le VPN), puis touchez « Enregistrer ce réseau ». Faites-le pour chaque réseau du site (personnel, invités…).</p>
+        <div class="acts"><button type="button" id="netCheck">Vérifier le réseau</button><button type="button" id="netSave" class="go">Enregistrer ce réseau</button></div>
+        <div id="netInfo" class="small"></div>
+        <div id="ips"></div>
+      </div>
+    </div>
+    <div class="card"><h2>Historique des tests</h2><div id="hist"></div></div>
+    <div class="card"><button id="reset">Tout effacer</button></div>
+  </section>
+</main>
+
+<nav>
+  <button data-t="moi" class="cur">Mon pointage</button>
+  <button data-t="pres">Présences</button>
+  <button data-t="appel">Appel</button>
+  <button data-t="reg">Réglages</button>
+</nav>
+
+<div id="scan" hidden><video id="scanVideo" playsinline muted></video><p style="color:#fff">Visez le QR code « présence »</p><button id="scanClose">Fermer</button></div>
+<div id="show" hidden role="dialog" aria-modal="true" aria-label="QR code présence">
+  <h1>Présence dans le bâtiment</h1>
+  <div class="code" id="showQr"></div>
+  <p>Scannez ce code avec l'appareil photo de votre téléphone.<br><span class="small">Employés : inscription automatique · Visiteurs : encodez vos coordonnées</span></p>
+  <button id="showClose">Fermer</button>
+</div>
+<div id="poster"><h1>Présence dans le bâtiment</h1><div id="posterQr"></div><p>Scannez ce code avec l'appareil photo de votre téléphone en entrant.<br>Employés : inscription automatique. Visiteurs : encodez vos coordonnées.</p></div>
+
+<script>
+/* Encodeur QR : qrcode-terminal (vendor/QRCode, portage du générateur de Kazuhiko Arase), licence Apache-2.0 / MIT. */
+const QR = (() => { const M = {}; const req = n => { const k = n.replace("./", ""); if (!(k in M)) throw new Error(k); return M[k]; };
+{ const module = {exports: {}}; const require = req; (function(module, exports, require){
+module.exports = {
+    MODE_NUMBER :       1 << 0,
+    MODE_ALPHA_NUM :    1 << 1,
+    MODE_8BIT_BYTE :    1 << 2,
+    MODE_KANJI :        1 << 3
+};
+
+})(module, module.exports, require); M["QRMode"] = module.exports; }
+{ const module = {exports: {}}; const require = req; (function(module, exports, require){
+var QRMath = {
+
+	glog : function(n) {
+	
+		if (n < 1) {
+			throw new Error("glog(" + n + ")");
+		}
+		
+		return QRMath.LOG_TABLE[n];
+	},
+	
+	gexp : function(n) {
+	
+		while (n < 0) {
+			n += 255;
+		}
+	
+		while (n >= 256) {
+			n -= 255;
+		}
+	
+		return QRMath.EXP_TABLE[n];
+	},
+	
+	EXP_TABLE : new Array(256),
+	
+	LOG_TABLE : new Array(256)
+
+};
+	
+for (var i = 0; i < 8; i++) {
+	QRMath.EXP_TABLE[i] = 1 << i;
+}
+for (var i = 8; i < 256; i++) {
+	QRMath.EXP_TABLE[i] = QRMath.EXP_TABLE[i - 4]
+		^ QRMath.EXP_TABLE[i - 5]
+		^ QRMath.EXP_TABLE[i - 6]
+		^ QRMath.EXP_TABLE[i - 8];
+}
+for (var i = 0; i < 255; i++) {
+	QRMath.LOG_TABLE[QRMath.EXP_TABLE[i] ] = i;
+}
+
+module.exports = QRMath;
+
+})(module, module.exports, require); M["QRMath"] = module.exports; }
+{ const module = {exports: {}}; const require = req; (function(module, exports, require){
+module.exports = {
+	PATTERN000 : 0,
+	PATTERN001 : 1,
+	PATTERN010 : 2,
+	PATTERN011 : 3,
+	PATTERN100 : 4,
+	PATTERN101 : 5,
+	PATTERN110 : 6,
+	PATTERN111 : 7
+};
+
+})(module, module.exports, require); M["QRMaskPattern"] = module.exports; }
+{ const module = {exports: {}}; const require = req; (function(module, exports, require){
+module.exports = {
+	L : 1,
+	M : 0,
+	Q : 3,
+	H : 2
+};
+
+
+})(module, module.exports, require); M["QRErrorCorrectLevel"] = module.exports; }
+{ const module = {exports: {}}; const require = req; (function(module, exports, require){
+var QRMath = require('./QRMath');
+
+function QRPolynomial(num, shift) {
+	if (num.length === undefined) {
+		throw new Error(num.length + "/" + shift);
+	}
+
+	var offset = 0;
+
+	while (offset < num.length && num[offset] === 0) {
+		offset++;
+	}
+
+	this.num = new Array(num.length - offset + shift);
+	for (var i = 0; i < num.length - offset; i++) {
+		this.num[i] = num[i + offset];
+	}
+}
+
+QRPolynomial.prototype = {
+
+	get : function(index) {
+		return this.num[index];
+	},
+	
+	getLength : function() {
+		return this.num.length;
+	},
+	
+	multiply : function(e) {
+	
+		var num = new Array(this.getLength() + e.getLength() - 1);
+	
+		for (var i = 0; i < this.getLength(); i++) {
+			for (var j = 0; j < e.getLength(); j++) {
+				num[i + j] ^= QRMath.gexp(QRMath.glog(this.get(i) ) + QRMath.glog(e.get(j) ) );
+			}
+		}
+	
+		return new QRPolynomial(num, 0);
+	},
+	
+	mod : function(e) {
+	
+		if (this.getLength() - e.getLength() < 0) {
+			return this;
+		}
+	
+		var ratio = QRMath.glog(this.get(0) ) - QRMath.glog(e.get(0) );
+	
+		var num = new Array(this.getLength() );
+		
+		for (var i = 0; i < this.getLength(); i++) {
+			num[i] = this.get(i);
+		}
+		
+		for (var x = 0; x < e.getLength(); x++) {
+			num[x] ^= QRMath.gexp(QRMath.glog(e.get(x) ) + ratio);
+		}
+	
+		// recursive call
+		return new QRPolynomial(num, 0).mod(e);
+	}
+};
+
+module.exports = QRPolynomial;
+
+})(module, module.exports, require); M["QRPolynomial"] = module.exports; }
+{ const module = {exports: {}}; const require = req; (function(module, exports, require){
+var QRMode = require('./QRMode');
+
+function QR8bitByte(data) {
+	this.mode = QRMode.MODE_8BIT_BYTE;
+	this.data = data;
+}
+
+QR8bitByte.prototype = {
+
+	getLength : function() {
+		return this.data.length;
+	},
+	
+	write : function(buffer) {
+		for (var i = 0; i < this.data.length; i++) {
+			// not JIS ...
+			buffer.put(this.data.charCodeAt(i), 8);
+		}
+	}
+};
+
+module.exports = QR8bitByte;
+
+})(module, module.exports, require); M["QR8bitByte"] = module.exports; }
+{ const module = {exports: {}}; const require = req; (function(module, exports, require){
+function QRBitBuffer() {
+	this.buffer = [];
+	this.length = 0;
+}
+
+QRBitBuffer.prototype = {
+
+	get : function(index) {
+		var bufIndex = Math.floor(index / 8);
+		return ( (this.buffer[bufIndex] >>> (7 - index % 8) ) & 1) == 1;
+	},
+	
+	put : function(num, length) {
+		for (var i = 0; i < length; i++) {
+			this.putBit( ( (num >>> (length - i - 1) ) & 1) == 1);
+		}
+	},
+	
+	getLengthInBits : function() {
+		return this.length;
+	},
+	
+	putBit : function(bit) {
+	
+		var bufIndex = Math.floor(this.length / 8);
+		if (this.buffer.length <= bufIndex) {
+			this.buffer.push(0);
+		}
+	
+		if (bit) {
+			this.buffer[bufIndex] |= (0x80 >>> (this.length % 8) );
+		}
+	
+		this.length++;
+	}
+};
+
+module.exports = QRBitBuffer;
+
+})(module, module.exports, require); M["QRBitBuffer"] = module.exports; }
+{ const module = {exports: {}}; const require = req; (function(module, exports, require){
+var QRErrorCorrectLevel = require('./QRErrorCorrectLevel');
+
+function QRRSBlock(totalCount, dataCount) {
+	this.totalCount = totalCount;
+	this.dataCount  = dataCount;
+}
+
+QRRSBlock.RS_BLOCK_TABLE = [
+
+	// L
+	// M
+	// Q
+	// H
+
+	// 1
+	[1, 26, 19],
+	[1, 26, 16],
+	[1, 26, 13],
+	[1, 26, 9],
+	
+	// 2
+	[1, 44, 34],
+	[1, 44, 28],
+	[1, 44, 22],
+	[1, 44, 16],
+
+	// 3
+	[1, 70, 55],
+	[1, 70, 44],
+	[2, 35, 17],
+	[2, 35, 13],
+
+	// 4		
+	[1, 100, 80],
+	[2, 50, 32],
+	[2, 50, 24],
+	[4, 25, 9],
+	
+	// 5
+	[1, 134, 108],
+	[2, 67, 43],
+	[2, 33, 15, 2, 34, 16],
+	[2, 33, 11, 2, 34, 12],
+	
+	// 6
+	[2, 86, 68],
+	[4, 43, 27],
+	[4, 43, 19],
+	[4, 43, 15],
+	
+	// 7		
+	[2, 98, 78],
+	[4, 49, 31],
+	[2, 32, 14, 4, 33, 15],
+	[4, 39, 13, 1, 40, 14],
+	
+	// 8
+	[2, 121, 97],
+	[2, 60, 38, 2, 61, 39],
+	[4, 40, 18, 2, 41, 19],
+	[4, 40, 14, 2, 41, 15],
+	
+	// 9
+	[2, 146, 116],
+	[3, 58, 36, 2, 59, 37],
+	[4, 36, 16, 4, 37, 17],
+	[4, 36, 12, 4, 37, 13],
+	
+	// 10		
+	[2, 86, 68, 2, 87, 69],
+	[4, 69, 43, 1, 70, 44],
+	[6, 43, 19, 2, 44, 20],
+	[6, 43, 15, 2, 44, 16],
+
+	// 11
+	[4, 101, 81],
+	[1, 80, 50, 4, 81, 51],
+	[4, 50, 22, 4, 51, 23],
+	[3, 36, 12, 8, 37, 13],
+
+	// 12
+	[2, 116, 92, 2, 117, 93],
+	[6, 58, 36, 2, 59, 37],
+	[4, 46, 20, 6, 47, 21],
+	[7, 42, 14, 4, 43, 15],
+
+	// 13
+	[4, 133, 107],
+	[8, 59, 37, 1, 60, 38],
+	[8, 44, 20, 4, 45, 21],
+	[12, 33, 11, 4, 34, 12],
+
+	// 14
+	[3, 145, 115, 1, 146, 116],
+	[4, 64, 40, 5, 65, 41],
+	[11, 36, 16, 5, 37, 17],
+	[11, 36, 12, 5, 37, 13],
+
+	// 15
+	[5, 109, 87, 1, 110, 88],
+	[5, 65, 41, 5, 66, 42],
+	[5, 54, 24, 7, 55, 25],
+	[11, 36, 12],
+
+	// 16
+	[5, 122, 98, 1, 123, 99],
+	[7, 73, 45, 3, 74, 46],
+	[15, 43, 19, 2, 44, 20],
+	[3, 45, 15, 13, 46, 16],
+
+	// 17
+	[1, 135, 107, 5, 136, 108],
+	[10, 74, 46, 1, 75, 47],
+	[1, 50, 22, 15, 51, 23],
+	[2, 42, 14, 17, 43, 15],
+
+	// 18
+	[5, 150, 120, 1, 151, 121],
+	[9, 69, 43, 4, 70, 44],
+	[17, 50, 22, 1, 51, 23],
+	[2, 42, 14, 19, 43, 15],
+
+	// 19
+	[3, 141, 113, 4, 142, 114],
+	[3, 70, 44, 11, 71, 45],
+	[17, 47, 21, 4, 48, 22],
+	[9, 39, 13, 16, 40, 14],
+
+	// 20
+	[3, 135, 107, 5, 136, 108],
+	[3, 67, 41, 13, 68, 42],
+	[15, 54, 24, 5, 55, 25],
+	[15, 43, 15, 10, 44, 16],
+
+	// 21
+	[4, 144, 116, 4, 145, 117],
+	[17, 68, 42],
+	[17, 50, 22, 6, 51, 23],
+	[19, 46, 16, 6, 47, 17],
+
+	// 22
+	[2, 139, 111, 7, 140, 112],
+	[17, 74, 46],
+	[7, 54, 24, 16, 55, 25],
+	[34, 37, 13],
+
+	// 23
+	[4, 151, 121, 5, 152, 122],
+	[4, 75, 47, 14, 76, 48],
+	[11, 54, 24, 14, 55, 25],
+	[16, 45, 15, 14, 46, 16],
+
+	// 24
+	[6, 147, 117, 4, 148, 118],
+	[6, 73, 45, 14, 74, 46],
+	[11, 54, 24, 16, 55, 25],
+	[30, 46, 16, 2, 47, 17],
+
+	// 25
+	[8, 132, 106, 4, 133, 107],
+	[8, 75, 47, 13, 76, 48],
+	[7, 54, 24, 22, 55, 25],
+	[22, 45, 15, 13, 46, 16],
+
+	// 26
+	[10, 142, 114, 2, 143, 115],
+	[19, 74, 46, 4, 75, 47],
+	[28, 50, 22, 6, 51, 23],
+	[33, 46, 16, 4, 47, 17],
+
+	// 27
+	[8, 152, 122, 4, 153, 123],
+	[22, 73, 45, 3, 74, 46],
+	[8, 53, 23, 26, 54, 24],
+	[12, 45, 15, 28, 46, 16],
+
+	// 28
+	[3, 147, 117, 10, 148, 118],
+	[3, 73, 45, 23, 74, 46],
+	[4, 54, 24, 31, 55, 25],
+	[11, 45, 15, 31, 46, 16],
+
+	// 29
+	[7, 146, 116, 7, 147, 117],
+	[21, 73, 45, 7, 74, 46],
+	[1, 53, 23, 37, 54, 24],
+	[19, 45, 15, 26, 46, 16],
+
+	// 30
+	[5, 145, 115, 10, 146, 116],
+	[19, 75, 47, 10, 76, 48],
+	[15, 54, 24, 25, 55, 25],
+	[23, 45, 15, 25, 46, 16],
+
+	// 31
+	[13, 145, 115, 3, 146, 116],
+	[2, 74, 46, 29, 75, 47],
+	[42, 54, 24, 1, 55, 25],
+	[23, 45, 15, 28, 46, 16],
+
+	// 32
+	[17, 145, 115],
+	[10, 74, 46, 23, 75, 47],
+	[10, 54, 24, 35, 55, 25],
+	[19, 45, 15, 35, 46, 16],
+
+	// 33
+	[17, 145, 115, 1, 146, 116],
+	[14, 74, 46, 21, 75, 47],
+	[29, 54, 24, 19, 55, 25],
+	[11, 45, 15, 46, 46, 16],
+
+	// 34
+	[13, 145, 115, 6, 146, 116],
+	[14, 74, 46, 23, 75, 47],
+	[44, 54, 24, 7, 55, 25],
+	[59, 46, 16, 1, 47, 17],
+
+	// 35
+	[12, 151, 121, 7, 152, 122],
+	[12, 75, 47, 26, 76, 48],
+	[39, 54, 24, 14, 55, 25],
+	[22, 45, 15, 41, 46, 16],
+
+	// 36
+	[6, 151, 121, 14, 152, 122],
+	[6, 75, 47, 34, 76, 48],
+	[46, 54, 24, 10, 55, 25],
+	[2, 45, 15, 64, 46, 16],
+
+	// 37
+	[17, 152, 122, 4, 153, 123],
+	[29, 74, 46, 14, 75, 47],
+	[49, 54, 24, 10, 55, 25],
+	[24, 45, 15, 46, 46, 16],
+
+	// 38
+	[4, 152, 122, 18, 153, 123],
+	[13, 74, 46, 32, 75, 47],
+	[48, 54, 24, 14, 55, 25],
+	[42, 45, 15, 32, 46, 16],
+
+	// 39
+	[20, 147, 117, 4, 148, 118],
+	[40, 75, 47, 7, 76, 48],
+	[43, 54, 24, 22, 55, 25],
+	[10, 45, 15, 67, 46, 16],
+
+	// 40
+	[19, 148, 118, 6, 149, 119],
+	[18, 75, 47, 31, 76, 48],
+	[34, 54, 24, 34, 55, 25],
+	[20, 45, 15, 61, 46, 16]
+];
+
+QRRSBlock.getRSBlocks = function(typeNumber, errorCorrectLevel) {
+	
+	var rsBlock = QRRSBlock.getRsBlockTable(typeNumber, errorCorrectLevel);
+	
+	if (rsBlock === undefined) {
+		throw new Error("bad rs block @ typeNumber:" + typeNumber + "/errorCorrectLevel:" + errorCorrectLevel);
+	}
+
+	var length = rsBlock.length / 3;
+	
+	var list = [];
+	
+	for (var i = 0; i < length; i++) {
+
+		var count = rsBlock[i * 3 + 0];
+		var totalCount = rsBlock[i * 3 + 1];
+		var dataCount  = rsBlock[i * 3 + 2];
+
+		for (var j = 0; j < count; j++) {
+			list.push(new QRRSBlock(totalCount, dataCount) );	
+		}
+	}
+	
+	return list;
+};
+
+QRRSBlock.getRsBlockTable = function(typeNumber, errorCorrectLevel) {
+
+	switch(errorCorrectLevel) {
+	case QRErrorCorrectLevel.L :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 0];
+	case QRErrorCorrectLevel.M :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 1];
+	case QRErrorCorrectLevel.Q :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 2];
+	case QRErrorCorrectLevel.H :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 3];
+	default :
+		return undefined;
+	}
+};
+
+module.exports = QRRSBlock;
+
+})(module, module.exports, require); M["QRRSBlock"] = module.exports; }
+{ const module = {exports: {}}; const require = req; (function(module, exports, require){
+var QRMode = require('./QRMode');
+var QRPolynomial = require('./QRPolynomial');
+var QRMath = require('./QRMath');
+var QRMaskPattern = require('./QRMaskPattern');
+
+var QRUtil = {
+
+    PATTERN_POSITION_TABLE : [
+        [],
+        [6, 18],
+        [6, 22],
+        [6, 26],
+        [6, 30],
+        [6, 34],
+        [6, 22, 38],
+        [6, 24, 42],
+        [6, 26, 46],
+        [6, 28, 50],
+        [6, 30, 54],        
+        [6, 32, 58],
+        [6, 34, 62],
+        [6, 26, 46, 66],
+        [6, 26, 48, 70],
+        [6, 26, 50, 74],
+        [6, 30, 54, 78],
+        [6, 30, 56, 82],
+        [6, 30, 58, 86],
+        [6, 34, 62, 90],
+        [6, 28, 50, 72, 94],
+        [6, 26, 50, 74, 98],
+        [6, 30, 54, 78, 102],
+        [6, 28, 54, 80, 106],
+        [6, 32, 58, 84, 110],
+        [6, 30, 58, 86, 114],
+        [6, 34, 62, 90, 118],
+        [6, 26, 50, 74, 98, 122],
+        [6, 30, 54, 78, 102, 126],
+        [6, 26, 52, 78, 104, 130],
+        [6, 30, 56, 82, 108, 134],
+        [6, 34, 60, 86, 112, 138],
+        [6, 30, 58, 86, 114, 142],
+        [6, 34, 62, 90, 118, 146],
+        [6, 30, 54, 78, 102, 126, 150],
+        [6, 24, 50, 76, 102, 128, 154],
+        [6, 28, 54, 80, 106, 132, 158],
+        [6, 32, 58, 84, 110, 136, 162],
+        [6, 26, 54, 82, 110, 138, 166],
+        [6, 30, 58, 86, 114, 142, 170]
+    ],
+
+    G15 : (1 << 10) | (1 << 8) | (1 << 5) | (1 << 4) | (1 << 2) | (1 << 1) | (1 << 0),
+    G18 : (1 << 12) | (1 << 11) | (1 << 10) | (1 << 9) | (1 << 8) | (1 << 5) | (1 << 2) | (1 << 0),
+    G15_MASK : (1 << 14) | (1 << 12) | (1 << 10)    | (1 << 4) | (1 << 1),
+
+    getBCHTypeInfo : function(data) {
+        var d = data << 10;
+        while (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G15) >= 0) {
+            d ^= (QRUtil.G15 << (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G15) ) );    
+        }
+        return ( (data << 10) | d) ^ QRUtil.G15_MASK;
+    },
+
+    getBCHTypeNumber : function(data) {
+        var d = data << 12;
+        while (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G18) >= 0) {
+            d ^= (QRUtil.G18 << (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G18) ) );    
+        }
+        return (data << 12) | d;
+    },
+
+    getBCHDigit : function(data) {
+
+        var digit = 0;
+
+        while (data !== 0) {
+            digit++;
+            data >>>= 1;
+        }
+
+        return digit;
+    },
+
+    getPatternPosition : function(typeNumber) {
+        return QRUtil.PATTERN_POSITION_TABLE[typeNumber - 1];
+    },
+
+    getMask : function(maskPattern, i, j) {
+        
+        switch (maskPattern) {
+            
+        case QRMaskPattern.PATTERN000 : return (i + j) % 2 === 0;
+        case QRMaskPattern.PATTERN001 : return i % 2 === 0;
+        case QRMaskPattern.PATTERN010 : return j % 3 === 0;
+        case QRMaskPattern.PATTERN011 : return (i + j) % 3 === 0;
+        case QRMaskPattern.PATTERN100 : return (Math.floor(i / 2) + Math.floor(j / 3) ) % 2 === 0;
+        case QRMaskPattern.PATTERN101 : return (i * j) % 2 + (i * j) % 3 === 0;
+        case QRMaskPattern.PATTERN110 : return ( (i * j) % 2 + (i * j) % 3) % 2 === 0;
+        case QRMaskPattern.PATTERN111 : return ( (i * j) % 3 + (i + j) % 2) % 2 === 0;
+
+        default :
+            throw new Error("bad maskPattern:" + maskPattern);
+        }
+    },
+
+    getErrorCorrectPolynomial : function(errorCorrectLength) {
+
+        var a = new QRPolynomial([1], 0);
+
+        for (var i = 0; i < errorCorrectLength; i++) {
+            a = a.multiply(new QRPolynomial([1, QRMath.gexp(i)], 0) );
+        }
+
+        return a;
+    },
+
+    getLengthInBits : function(mode, type) {
+
+        if (1 <= type && type < 10) {
+
+            // 1 - 9
+
+            switch(mode) {
+            case QRMode.MODE_NUMBER     : return 10;
+            case QRMode.MODE_ALPHA_NUM  : return 9;
+            case QRMode.MODE_8BIT_BYTE  : return 8;
+            case QRMode.MODE_KANJI      : return 8;
+            default :
+                throw new Error("mode:" + mode);
+            }
+
+        } else if (type < 27) {
+
+            // 10 - 26
+
+            switch(mode) {
+            case QRMode.MODE_NUMBER     : return 12;
+            case QRMode.MODE_ALPHA_NUM  : return 11;
+            case QRMode.MODE_8BIT_BYTE  : return 16;
+            case QRMode.MODE_KANJI      : return 10;
+            default :
+                throw new Error("mode:" + mode);
+            }
+
+        } else if (type < 41) {
+
+            // 27 - 40
+
+            switch(mode) {
+            case QRMode.MODE_NUMBER     : return 14;
+            case QRMode.MODE_ALPHA_NUM  : return 13;
+            case QRMode.MODE_8BIT_BYTE  : return 16;
+            case QRMode.MODE_KANJI      : return 12;
+            default :
+                throw new Error("mode:" + mode);
+            }
+
+        } else {
+            throw new Error("type:" + type);
+        }
+    },
+
+    getLostPoint : function(qrCode) {
+        
+        var moduleCount = qrCode.getModuleCount();
+        var lostPoint = 0;
+        var row = 0; 
+        var col = 0;
+
+        
+        // LEVEL1
+        
+        for (row = 0; row < moduleCount; row++) {
+
+            for (col = 0; col < moduleCount; col++) {
+
+                var sameCount = 0;
+                var dark = qrCode.isDark(row, col);
+
+                for (var r = -1; r <= 1; r++) {
+
+                    if (row + r < 0 || moduleCount <= row + r) {
+                        continue;
+                    }
+
+                    for (var c = -1; c <= 1; c++) {
+
+                        if (col + c < 0 || moduleCount <= col + c) {
+                            continue;
+                        }
+
+                        if (r === 0 && c === 0) {
+                            continue;
+                        }
+
+                        if (dark === qrCode.isDark(row + r, col + c) ) {
+                            sameCount++;
+                        }
+                    }
+                }
+
+                if (sameCount > 5) {
+                    lostPoint += (3 + sameCount - 5);
+                }
+            }
+        }
+
+        // LEVEL2
+
+        for (row = 0; row < moduleCount - 1; row++) {
+            for (col = 0; col < moduleCount - 1; col++) {
+                var count = 0;
+                if (qrCode.isDark(row,     col    ) ) count++;
+                if (qrCode.isDark(row + 1, col    ) ) count++;
+                if (qrCode.isDark(row,     col + 1) ) count++;
+                if (qrCode.isDark(row + 1, col + 1) ) count++;
+                if (count === 0 || count === 4) {
+                    lostPoint += 3;
+                }
+            }
+        }
+
+        // LEVEL3
+
+        for (row = 0; row < moduleCount; row++) {
+            for (col = 0; col < moduleCount - 6; col++) {
+                if (qrCode.isDark(row, col) && 
+                        !qrCode.isDark(row, col + 1) && 
+                         qrCode.isDark(row, col + 2) && 
+                         qrCode.isDark(row, col + 3) && 
+                         qrCode.isDark(row, col + 4) && 
+                        !qrCode.isDark(row, col + 5) && 
+                         qrCode.isDark(row, col + 6) ) {
+                    lostPoint += 40;
+                }
+            }
+        }
+
+        for (col = 0; col < moduleCount; col++) {
+            for (row = 0; row < moduleCount - 6; row++) {
+                if (qrCode.isDark(row, col) &&
+                        !qrCode.isDark(row + 1, col) &&
+                         qrCode.isDark(row + 2, col) &&
+                         qrCode.isDark(row + 3, col) &&
+                         qrCode.isDark(row + 4, col) &&
+                        !qrCode.isDark(row + 5, col) &&
+                         qrCode.isDark(row + 6, col) ) {
+                    lostPoint += 40;
+                }
+            }
+        }
+
+        // LEVEL4
+        
+        var darkCount = 0;
+
+        for (col = 0; col < moduleCount; col++) {
+            for (row = 0; row < moduleCount; row++) {
+                if (qrCode.isDark(row, col) ) {
+                    darkCount++;
+                }
+            }
+        }
+        
+        var ratio = Math.abs(100 * darkCount / moduleCount / moduleCount - 50) / 5;
+        lostPoint += ratio * 10;
+
+        return lostPoint;       
+    }
+
+};
+
+module.exports = QRUtil;
+
+})(module, module.exports, require); M["QRUtil"] = module.exports; }
+{ const module = {exports: {}}; const require = req; (function(module, exports, require){
+//---------------------------------------------------------------------
+// QRCode for JavaScript
+//
+// Copyright (c) 2009 Kazuhiko Arase
+//
+// URL: http://www.d-project.com/
+//
+// Licensed under the MIT license:
+//   http://www.opensource.org/licenses/mit-license.php
+//
+// The word "QR Code" is registered trademark of 
+// DENSO WAVE INCORPORATED
+//   http://www.denso-wave.com/qrcode/faqpatent-e.html
+//
+//---------------------------------------------------------------------
+// Modified to work in node for this project (and some refactoring)
+//---------------------------------------------------------------------
+
+var QR8bitByte = require('./QR8bitByte');
+var QRUtil = require('./QRUtil');
+var QRPolynomial = require('./QRPolynomial');
+var QRRSBlock = require('./QRRSBlock');
+var QRBitBuffer = require('./QRBitBuffer');
+
+function QRCode(typeNumber, errorCorrectLevel) {
+	this.typeNumber = typeNumber;
+	this.errorCorrectLevel = errorCorrectLevel;
+	this.modules = null;
+	this.moduleCount = 0;
+	this.dataCache = null;
+	this.dataList = [];
+}
+
+QRCode.prototype = {
+	
+	addData : function(data) {
+		var newData = new QR8bitByte(data);
+		this.dataList.push(newData);
+		this.dataCache = null;
+	},
+	
+	isDark : function(row, col) {
+		if (row < 0 || this.moduleCount <= row || col < 0 || this.moduleCount <= col) {
+			throw new Error(row + "," + col);
+		}
+		return this.modules[row][col];
+	},
+
+	getModuleCount : function() {
+		return this.moduleCount;
+	},
+	
+	make : function() {
+		// Calculate automatically typeNumber if provided is < 1
+		if (this.typeNumber < 1 ){
+			var typeNumber = 1;
+			for (typeNumber = 1; typeNumber < 40; typeNumber++) {
+				var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, this.errorCorrectLevel);
+
+				var buffer = new QRBitBuffer();
+				var totalDataCount = 0;
+				for (var i = 0; i < rsBlocks.length; i++) {
+					totalDataCount += rsBlocks[i].dataCount;
+				}
+
+				for (var x = 0; x < this.dataList.length; x++) {
+					var data = this.dataList[x];
+					buffer.put(data.mode, 4);
+					buffer.put(data.getLength(), QRUtil.getLengthInBits(data.mode, typeNumber) );
+					data.write(buffer);
+				}
+				if (buffer.getLengthInBits() <= totalDataCount * 8)
+					break;
+			}
+			this.typeNumber = typeNumber;
+		}
+		this.makeImpl(false, this.getBestMaskPattern() );
+	},
+	
+	makeImpl : function(test, maskPattern) {
+		
+		this.moduleCount = this.typeNumber * 4 + 17;
+		this.modules = new Array(this.moduleCount);
+		
+		for (var row = 0; row < this.moduleCount; row++) {
+			
+			this.modules[row] = new Array(this.moduleCount);
+			
+			for (var col = 0; col < this.moduleCount; col++) {
+				this.modules[row][col] = null;//(col + row) % 3;
+			}
+		}
+	
+		this.setupPositionProbePattern(0, 0);
+		this.setupPositionProbePattern(this.moduleCount - 7, 0);
+		this.setupPositionProbePattern(0, this.moduleCount - 7);
+		this.setupPositionAdjustPattern();
+		this.setupTimingPattern();
+		this.setupTypeInfo(test, maskPattern);
+		
+		if (this.typeNumber >= 7) {
+			this.setupTypeNumber(test);
+		}
+	
+		if (this.dataCache === null) {
+			this.dataCache = QRCode.createData(this.typeNumber, this.errorCorrectLevel, this.dataList);
+		}
+	
+		this.mapData(this.dataCache, maskPattern);
+	},
+
+	setupPositionProbePattern : function(row, col)  {
+		
+		for (var r = -1; r <= 7; r++) {
+			
+			if (row + r <= -1 || this.moduleCount <= row + r) continue;
+			
+			for (var c = -1; c <= 7; c++) {
+				
+				if (col + c <= -1 || this.moduleCount <= col + c) continue;
+				
+				if ( (0 <= r && r <= 6 && (c === 0 || c === 6) ) || 
+                     (0 <= c && c <= 6 && (r === 0 || r === 6) ) || 
+                     (2 <= r && r <= 4 && 2 <= c && c <= 4) ) {
+					this.modules[row + r][col + c] = true;
+				} else {
+					this.modules[row + r][col + c] = false;
+				}
+			}		
+		}		
+	},
+	
+	getBestMaskPattern : function() {
+	
+		var minLostPoint = 0;
+		var pattern = 0;
+	
+		for (var i = 0; i < 8; i++) {
+			
+			this.makeImpl(true, i);
+	
+			var lostPoint = QRUtil.getLostPoint(this);
+	
+			if (i === 0 || minLostPoint >  lostPoint) {
+				minLostPoint = lostPoint;
+				pattern = i;
+			}
+		}
+	
+		return pattern;
+	},
+	
+	createMovieClip : function(target_mc, instance_name, depth) {
+	
+		var qr_mc = target_mc.createEmptyMovieClip(instance_name, depth);
+		var cs = 1;
+	
+		this.make();
+
+		for (var row = 0; row < this.modules.length; row++) {
+			
+			var y = row * cs;
+			
+			for (var col = 0; col < this.modules[row].length; col++) {
+	
+				var x = col * cs;
+				var dark = this.modules[row][col];
+			
+				if (dark) {
+					qr_mc.beginFill(0, 100);
+					qr_mc.moveTo(x, y);
+					qr_mc.lineTo(x + cs, y);
+					qr_mc.lineTo(x + cs, y + cs);
+					qr_mc.lineTo(x, y + cs);
+					qr_mc.endFill();
+				}
+			}
+		}
+		
+		return qr_mc;
+	},
+
+	setupTimingPattern : function() {
+		
+		for (var r = 8; r < this.moduleCount - 8; r++) {
+			if (this.modules[r][6] !== null) {
+				continue;
+			}
+			this.modules[r][6] = (r % 2 === 0);
+		}
+	
+		for (var c = 8; c < this.moduleCount - 8; c++) {
+			if (this.modules[6][c] !== null) {
+				continue;
+			}
+			this.modules[6][c] = (c % 2 === 0);
+		}
+	},
+	
+	setupPositionAdjustPattern : function() {
+	
+		var pos = QRUtil.getPatternPosition(this.typeNumber);
+		
+		for (var i = 0; i < pos.length; i++) {
+		
+			for (var j = 0; j < pos.length; j++) {
+			
+				var row = pos[i];
+				var col = pos[j];
+				
+				if (this.modules[row][col] !== null) {
+					continue;
+				}
+				
+				for (var r = -2; r <= 2; r++) {
+				
+					for (var c = -2; c <= 2; c++) {
+					
+						if (Math.abs(r) === 2 || 
+                            Math.abs(c) === 2 ||
+                            (r === 0 && c === 0) ) {
+							this.modules[row + r][col + c] = true;
+						} else {
+							this.modules[row + r][col + c] = false;
+						}
+					}
+				}
+			}
+		}
+	},
+	
+	setupTypeNumber : function(test) {
+	
+		var bits = QRUtil.getBCHTypeNumber(this.typeNumber);
+        var mod;
+	
+		for (var i = 0; i < 18; i++) {
+			mod = (!test && ( (bits >> i) & 1) === 1);
+			this.modules[Math.floor(i / 3)][i % 3 + this.moduleCount - 8 - 3] = mod;
+		}
+	
+		for (var x = 0; x < 18; x++) {
+			mod = (!test && ( (bits >> x) & 1) === 1);
+			this.modules[x % 3 + this.moduleCount - 8 - 3][Math.floor(x / 3)] = mod;
+		}
+	},
+	
+	setupTypeInfo : function(test, maskPattern) {
+	
+		var data = (this.errorCorrectLevel << 3) | maskPattern;
+		var bits = QRUtil.getBCHTypeInfo(data);
+        var mod;
+	
+		// vertical		
+		for (var v = 0; v < 15; v++) {
+	
+			mod = (!test && ( (bits >> v) & 1) === 1);
+	
+			if (v < 6) {
+				this.modules[v][8] = mod;
+			} else if (v < 8) {
+				this.modules[v + 1][8] = mod;
+			} else {
+				this.modules[this.moduleCount - 15 + v][8] = mod;
+			}
+		}
+	
+		// horizontal
+		for (var h = 0; h < 15; h++) {
+	
+			mod = (!test && ( (bits >> h) & 1) === 1);
+			
+			if (h < 8) {
+				this.modules[8][this.moduleCount - h - 1] = mod;
+			} else if (h < 9) {
+				this.modules[8][15 - h - 1 + 1] = mod;
+			} else {
+				this.modules[8][15 - h - 1] = mod;
+			}
+		}
+	
+		// fixed module
+		this.modules[this.moduleCount - 8][8] = (!test);
+	
+	},
+	
+	mapData : function(data, maskPattern) {
+		
+		var inc = -1;
+		var row = this.moduleCount - 1;
+		var bitIndex = 7;
+		var byteIndex = 0;
+		
+		for (var col = this.moduleCount - 1; col > 0; col -= 2) {
+	
+			if (col === 6) col--;
+	
+			while (true) {
+	
+				for (var c = 0; c < 2; c++) {
+					
+					if (this.modules[row][col - c] === null) {
+						
+						var dark = false;
+	
+						if (byteIndex < data.length) {
+							dark = ( ( (data[byteIndex] >>> bitIndex) & 1) === 1);
+						}
+	
+						var mask = QRUtil.getMask(maskPattern, row, col - c);
+	
+						if (mask) {
+							dark = !dark;
+						}
+						
+						this.modules[row][col - c] = dark;
+						bitIndex--;
+	
+						if (bitIndex === -1) {
+							byteIndex++;
+							bitIndex = 7;
+						}
+					}
+				}
+								
+				row += inc;
+	
+				if (row < 0 || this.moduleCount <= row) {
+					row -= inc;
+					inc = -inc;
+					break;
+				}
+			}
+		}
+		
+	}
+
+};
+
+QRCode.PAD0 = 0xEC;
+QRCode.PAD1 = 0x11;
+
+QRCode.createData = function(typeNumber, errorCorrectLevel, dataList) {
+	
+	var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, errorCorrectLevel);
+	
+	var buffer = new QRBitBuffer();
+	
+	for (var i = 0; i < dataList.length; i++) {
+		var data = dataList[i];
+		buffer.put(data.mode, 4);
+		buffer.put(data.getLength(), QRUtil.getLengthInBits(data.mode, typeNumber) );
+		data.write(buffer);
+	}
+
+	// calc num max data.
+	var totalDataCount = 0;
+	for (var x = 0; x < rsBlocks.length; x++) {
+		totalDataCount += rsBlocks[x].dataCount;
+	}
+
+	if (buffer.getLengthInBits() > totalDataCount * 8) {
+		throw new Error("code length overflow. (" + 
+            buffer.getLengthInBits() + 
+            ">" +  
+            totalDataCount * 8 + 
+            ")");
+	}
+
+	// end code
+	if (buffer.getLengthInBits() + 4 <= totalDataCount * 8) {
+		buffer.put(0, 4);
+	}
+
+	// padding
+	while (buffer.getLengthInBits() % 8 !== 0) {
+		buffer.putBit(false);
+	}
+
+	// padding
+	while (true) {
+		
+		if (buffer.getLengthInBits() >= totalDataCount * 8) {
+			break;
+		}
+		buffer.put(QRCode.PAD0, 8);
+		
+		if (buffer.getLengthInBits() >= totalDataCount * 8) {
+			break;
+		}
+		buffer.put(QRCode.PAD1, 8);
+	}
+
+	return QRCode.createBytes(buffer, rsBlocks);
+};
+
+QRCode.createBytes = function(buffer, rsBlocks) {
+
+	var offset = 0;
+	
+	var maxDcCount = 0;
+	var maxEcCount = 0;
+	
+	var dcdata = new Array(rsBlocks.length);
+	var ecdata = new Array(rsBlocks.length);
+	
+	for (var r = 0; r < rsBlocks.length; r++) {
+
+		var dcCount = rsBlocks[r].dataCount;
+		var ecCount = rsBlocks[r].totalCount - dcCount;
+
+		maxDcCount = Math.max(maxDcCount, dcCount);
+		maxEcCount = Math.max(maxEcCount, ecCount);
+		
+		dcdata[r] = new Array(dcCount);
+		
+		for (var i = 0; i < dcdata[r].length; i++) {
+			dcdata[r][i] = 0xff & buffer.buffer[i + offset];
+		}
+		offset += dcCount;
+		
+		var rsPoly = QRUtil.getErrorCorrectPolynomial(ecCount);
+		var rawPoly = new QRPolynomial(dcdata[r], rsPoly.getLength() - 1);
+
+		var modPoly = rawPoly.mod(rsPoly);
+		ecdata[r] = new Array(rsPoly.getLength() - 1);
+		for (var x = 0; x < ecdata[r].length; x++) {
+            var modIndex = x + modPoly.getLength() - ecdata[r].length;
+			ecdata[r][x] = (modIndex >= 0)? modPoly.get(modIndex) : 0;
+		}
+
+	}
+	
+	var totalCodeCount = 0;
+	for (var y = 0; y < rsBlocks.length; y++) {
+		totalCodeCount += rsBlocks[y].totalCount;
+	}
+
+	var data = new Array(totalCodeCount);
+	var index = 0;
+
+	for (var z = 0; z < maxDcCount; z++) {
+		for (var s = 0; s < rsBlocks.length; s++) {
+			if (z < dcdata[s].length) {
+				data[index++] = dcdata[s][z];
+			}
+		}
+	}
+
+	for (var xx = 0; xx < maxEcCount; xx++) {
+		for (var t = 0; t < rsBlocks.length; t++) {
+			if (xx < ecdata[t].length) {
+				data[index++] = ecdata[t][xx];
+			}
+		}
+	}
+
+	return data;
+
+};
+
+module.exports = QRCode;
+
+})(module, module.exports, require); M["index"] = module.exports; }
+const E = M.QRErrorCorrectLevel; return {make(text){ const q = new M.index(-1, E.M); q.addData(text); q.make(); return q; }}; })();
+</script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const hm = t => (t ? new Date(t).toLocaleTimeString('fr-BE', {hour: '2-digit', minute: '2-digit', second: '2-digit'}) : '');
+const KEY = 'evac-solo-v1';
+
+/* ---------- État local (ce téléphone uniquement) ---------- */
+let S = {me: 'Moi', people: [], points: [], alert: null, checks: {}, history: [], countdown: null, method: 'gps', site: {bld: null, ips: []}, profile: null, visits: []};
+try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const ME = 'me';
+const fullName = v => [v.prenom, v.nom].filter(Boolean).join(' ');
+const dayStart = (t = Date.now()) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
+/** Registre : une présence non clôturée la veille est fermée à minuit ; rien n'est gardé plus de 30 jours. */
+function tidyVisits() {
+  const today = dayStart();
+  S.visits.forEach(v => { if (!v.outAt && v.inAt < today) { v.outAt = dayStart(v.inAt) + 86400000 - 1; v.auto = true; } });
+  S.visits = S.visits.filter(v => v.inAt > Date.now() - 30 * 86400000);
+}
+const myVisit = () => S.visits.find(v => v.who === 'me' && !v.outAt);
+const visitorsIn = () => S.visits.filter(v => v.who === 'visitor' && !v.outAt);
+const roster = () => [{id: ME, name: S.me || 'Moi'}, ...S.people,
+  ...visitorsIn().map(v => ({id: v.id, name: fullName(v), visitor: true, tel: v.tel, societe: v.societe}))];
+const statusOf = id => S.checks[id]?.status || 'attente';
+const ptName = id => S.points.find(p => p.id === id)?.name || '';
+let net = {ip: null, at: 0, err: null, busy: false}, netTimer = null;
+let pos = null, watchId = null, confirmEnd = false, wakeLock = null, audio = null, ticker = null;
+
+function warn(t) { $('#warn').hidden = !t; $('#warn').textContent = t || ''; }
+
+/* ---------- GPS ---------- */
+function dist(a, b, c, d) {
+  const R = 6371000, r = x => x * Math.PI / 180, dLat = r(c - a), dLng = r(d - b);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(r(a)) * Math.cos(r(c)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+function nearest(p) {
+  let best = null;
+  for (const pt of S.points) {
+    const d = dist(p.lat, p.lng, pt.lat, pt.lng);
+    if (!best || d - pt.radius < best.d - best.pt.radius) best = {pt, d};
+  }
+  return best && {...best, inside: best.d <= best.pt.radius + Math.min(p.acc || 0, 50)};
+}
+const gpsErr = e => (e.code === 1 ? 'Localisation refusée : autorisez-la pour ce site dans les réglages du navigateur.' : e.code === 3 ? 'Délai dépassé : placez-vous à découvert.' : 'Position introuvable.');
+function startWatch() {
+  if (watchId !== null) return;
+  if (!navigator.geolocation) return warn('Ce navigateur ne donne pas accès au GPS.');
+  if (!isSecureContext) return warn('Le GPS demande une page en HTTPS : ouvrez ce fichier depuis son adresse en ligne.');
+  watchId = navigator.geolocation.watchPosition(g => {
+    pos = {lat: g.coords.latitude, lng: g.coords.longitude, acc: g.coords.accuracy, at: Date.now(), ts: g.timestamp};
+    warn('');
+    const n = nearest(pos);
+    // une position mesurée avant le déclenchement (cache) ne compte pas ; jamais « en sécurité » si encore détecté dans le bâtiment
+    if (S.alert && g.timestamp >= S.alert.startedAt && n?.inside && presence().inside !== true && !['safe', 'absent'].includes(statusOf(ME))) mark(ME, 'safe', {point: n.pt.id, dist: Math.round(n.d), auto: true});
+    onPresence();
+    renderGps();
+  }, e => { warn(gpsErr(e)); renderGps(); }, {enableHighAccuracy: true, maximumAge: 0, timeout: 30000});
+}
+function stopWatch() { if (watchId !== null) { navigator.geolocation.clearWatch(watchId); watchId = null; } }
+
+/* ---------- Présence dans le bâtiment : GPS et/ou Wi-Fi du site ---------- */
+const useGps = () => S.method !== 'wifi', useWifi = () => S.method !== 'gps';
+async function checkNet() {
+  if (net.busy) return; net.busy = true; renderPresence();
+  const type = navigator.connection?.type; // « wifi » / « cellular », Android seulement
+  let ip = null, err = null;
+  if (!navigator.onLine) err = 'Pas de connexion internet';
+  else {
+    for (const u of ['https://api.ipify.org?format=json', 'https://api4.ipify.org?format=json']) {
+      try { const r = await fetch(u, {cache: 'no-store', signal: AbortSignal.timeout(6000)}); ip = (await r.json()).ip; if (ip) break; } catch (e) { err = 'Adresse réseau introuvable'; }
+    }
+    if (ip) err = null;
+  }
+  net = {ip, at: Date.now(), err, type, busy: false};
+  onPresence();
+}
+/** Renvoie {gps, wifi, inside} : true/false, ou null si la méthode n'est pas configurée ou sans mesure. */
+function presence() {
+  const r = {gps: null, wifi: null, inside: null};
+  if (useGps() && S.site.bld && pos) r.gps = dist(pos.lat, pos.lng, S.site.bld.lat, S.site.bld.lng) <= S.site.bld.radius + Math.min(pos.acc || 0, 30);
+  if (useWifi() && S.site.ips.length && net.at) r.wifi = net.type === 'cellular' ? false : !!net.ip && S.site.ips.includes(net.ip);
+  const v = [r.gps, r.wifi].filter(x => x !== null);
+  // par sécurité, une seule méthode qui détecte la personne à l'intérieur suffit
+  if (v.length) r.inside = v.some(Boolean);
+  return r;
+}
+function onPresence() {
+  if (S.alert) {
+    const p = presence(), s = statusOf(ME);
+    // « dans le bâtiment » est l'hypothèse prudente : une position reçue depuis le déclenchement suffit
+    const freshGps = p.gps && pos?.at >= S.alert.startedAt, freshWifi = p.wifi && net.at >= S.alert.startedAt;
+    if ((freshGps || freshWifi) && !['dedans', 'help', 'absent'].includes(s)) mark(ME, 'dedans', {via: freshWifi ? 'Wi-Fi du site' : 'GPS'});
+    else if (p.inside === false && s === 'dedans') mark(ME, 'sorti');
+  }
+  renderPresence();
+}
+function netLoop() {
+  clearInterval(netTimer);
+  if (useWifi() && S.site.ips.length) { checkNet(); netTimer = setInterval(() => { if (!document.hidden) checkNet(); }, 15000); }
+}
+addEventListener('online', () => useWifi() && checkNet());
+addEventListener('offline', () => useWifi() && checkNet());
+navigator.connection?.addEventListener?.('change', () => useWifi() && setTimeout(checkNet, 1500));
+
+/* ---------- QR code « présence dans le bâtiment » ---------- */
+let presMode = null, presMsg = '', scanStream = null;
+const presenceUrl = () => location.origin + location.pathname + '#presence';
+function qrSvg(text) {
+  const q = QR.make(text), n = q.getModuleCount(), m = 4;
+  let d = '';
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c + m} ${r + m}h1v1h-1z`;
+  return `<svg viewBox="0 0 ${n + 2 * m} ${n + 2 * m}" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges" role="img" aria-label="QR code présence"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+}
+function checkInMe(via) {
+  if (!S.profile) return;
+  if (!myVisit()) S.visits.unshift({id: uid(), who: 'me', ...S.profile, inAt: Date.now(), via});
+  S.me = fullName(S.profile); save();
+}
+/** Arrivée par le QR code (lien …#presence) ou par le scanner intégré. */
+function handlePresence() {
+  if (location.hash === '#presence') history.replaceState(null, '', location.pathname + location.search);
+  tidyVisits();
+  goTab('pres');
+  if (S.profile?.type === 'employe') {
+    const already = !!myVisit();
+    checkInMe('QR code'); presMode = null;
+    presMsg = already ? `Vous étiez déjà inscrit présent depuis ${hm(myVisit().inAt)}.` : `Bienvenue ${esc(S.profile.prenom)}, votre présence est enregistrée.`;
+    navigator.vibrate?.(150);
+  } else {
+    presMode = S.profile?.type === 'visiteur' ? 'vis' : 'choose'; presMsg = '';
+  }
+  render();
+}
+function personForm(kind, v = {}) {
+  const vis = kind !== 'emp';
+  return `<form id="fPres" data-kind="${kind}" class="grid2">
+    <label>Prénom<input id="vPrenom" required autocomplete="${kind === 'kiosk' ? 'off' : 'given-name'}" value="${esc(v.prenom || '')}"></label>
+    <label>Nom<input id="vNom" required autocomplete="${kind === 'kiosk' ? 'off' : 'family-name'}" value="${esc(v.nom || '')}"></label>
+    <label>Téléphone<input id="vTel" type="tel" inputmode="tel" required autocomplete="${kind === 'kiosk' ? 'off' : 'tel'}" value="${esc(v.tel || '')}"></label>
+    <label>Société<input id="vSoc" ${vis ? 'required' : ''} autocomplete="${kind === 'kiosk' ? 'off' : 'organization'}" value="${esc(v.societe || '')}"></label>
+    ${vis ? `<label>Personne visitée<input id="vHost" autocomplete="off" placeholder="optionnel" value=""></label>` : ''}
+    <button class="safe">${kind === 'emp' ? 'Enregistrer et signaler ma présence' : 'Enregistrer mon arrivée'}</button>
+  </form>`;
+}
+function renderPres() {
+  tidyVisits();
+  const box = $('#presBox'), mv = myVisit();
+  if (presMode === 'choose') {
+    box.innerHTML = `<h2>Présence dans le bâtiment</h2><p>Première visite avec ce téléphone. Qui êtes-vous ?</p>
+      <button id="pChoEmp" class="big go">Je suis employé</button><button id="pChoVis" class="big safe">Je suis visiteur ou sous-traitant</button>`;
+  } else if (presMode === 'emp') {
+    box.innerHTML = `<h2>Employé</h2><p class="small muted">Vos coordonnées sont gardées sur ce téléphone : les prochains scans vous inscriront automatiquement.</p>${personForm('emp', S.profile || {})}`;
+  } else if (presMode === 'vis' || presMode === 'kiosk') {
+    const pre = presMode === 'vis' && S.profile?.type === 'visiteur' ? S.profile : {};
+    box.innerHTML = `<h2>${presMode === 'kiosk' ? 'Enregistrer un visiteur' : 'Visiteur ou sous-traitant'}</h2>
+      <p class="small muted">${presMode === 'kiosk' ? 'Le visiteur est ajouté au registre et à l\'appel en cas d\'évacuation.' : 'Ces informations servent uniquement à vous retrouver en cas d\'évacuation.'}${pre.nom ? ' Vérifiez vos coordonnées puis confirmez.' : ''}</p>
+      ${personForm(presMode === 'kiosk' ? 'kiosk' : 'vis', pre)}
+      ${presMode === 'vis' ? '<label class="chk"><input type="checkbox" id="vKeep" checked> Retenir mes coordonnées sur ce téléphone</label>' : ''}
+      <button id="pCancel">Annuler</button>`;
+  } else {
+    box.innerHTML = `<h2>Présence dans le bâtiment</h2>${presMsg ? `<p class="ok">${presMsg}</p>` : ''}
+      ${mv ? `<p><span class="dot s"></span> <b>${esc(fullName(mv))}</b> présent depuis ${hm(mv.inAt)} (${esc(mv.via)})</p><button id="pOut" class="big">Je quitte le bâtiment</button>`
+        : `<p class="muted">${S.profile ? esc(fullName(S.profile)) + ' : pas signalé présent.' : 'Aucun profil sur ce téléphone.'}</p>
+           <p class="small muted">Scannez le QR code à l'entrée avec l'appareil photo${'BarcodeDetector' in window ? ', ou avec le scanner ci-dessous' : ''}.</p>`}
+      <button id="showBtn" class="big go">Montrer le QR code à quelqu'un</button>
+      <div class="acts">${'BarcodeDetector' in window ? '<button id="scanBtn">Scanner le QR code</button>' : ''}${!mv ? '<button id="pManual">Signaler ma présence sans QR</button>' : ''}</div>`;
+  }
+  const today = dayStart(), list = S.visits.filter(v => v.inAt >= today);
+  $('#visits').innerHTML = list.length ? list.map(v => `<div class="row"><span class="dot ${v.outAt ? 'a' : 's'}"></span><div class="n"><b>${esc(fullName(v))}${v.who === 'me' ? ' (moi)' : ''}</b><span class="small muted">${v.type === 'employe' ? 'Employé' : 'Visiteur'}${v.societe ? ' · ' + esc(v.societe) : ''}${v.host ? ' · visite ' + esc(v.host) : ''} · <a href="tel:${esc(v.tel)}">${esc(v.tel)}</a><br>entrée ${hm(v.inAt)}${v.outAt ? ' · sortie ' + hm(v.outAt) : ' · présent'}</span></div>${!v.outAt && v.who === 'visitor' ? `<button data-vout="${esc(v.id)}">Départ</button>` : ''}</div>`).join('')
+    : '<p class="muted">Personne n\'est passé aujourd\'hui.</p>';
+}
+function renderQr() {
+  const url = presenceUrl();
+  if (!/^https:|^http:\/\/localhost[:/]/.test(url)) { $('#qrBox').innerHTML = '<p class="small">Ouvrez l\'app depuis son adresse en ligne (https://…) pour générer le QR code : il contient cette adresse.</p>'; return; }
+  const svg = qrSvg(url);
+  $('#qrBox').innerHTML = `<div class="qr">${svg}<b>Présence dans le bâtiment</b><span class="small" style="overflow-wrap:anywhere">${esc(url)}</span></div>
+    <div class="acts"><button id="qrShow" class="go">Afficher en plein écran</button><button id="qrPrint">Imprimer l'affiche</button><button id="qrCopy">Copier le lien</button><button id="qrTest">Simuler un scan</button></div>`;
+  $('#posterQr').innerHTML = svg;
+}
+async function startScan() {
+  const ov = $('#scan'), v = $('#scanVideo');
+  try {
+    scanStream = await navigator.mediaDevices.getUserMedia({video: {facingMode: 'environment'}, audio: false});
+    ov.hidden = false; v.srcObject = scanStream; await v.play();
+    const det = new BarcodeDetector({formats: ['qr_code']});
+    const loop = async () => {
+      if (ov.hidden) return;
+      try { const r = await det.detect(v); if (r.some(x => /#presence\b/.test(x.rawValue))) { stopScan(); return handlePresence(); } } catch (e) {}
+      setTimeout(loop, 250);
+    };
+    loop();
+  } catch (e) { stopScan(); warn('Caméra indisponible : utilisez l\'appareil photo du téléphone pour scanner le QR code.'); }
+}
+/** Affiche le QR code en plein écran pour qu'une autre personne le scanne avec son téléphone. */
+function showQr() {
+  const url = presenceUrl();
+  if (!/^https:|^http:\/\/localhost[:/]/.test(url)) return warn('Ouvrez l\'app depuis son adresse en ligne (https://…) pour pouvoir montrer le QR code.');
+  $('#showQr').innerHTML = qrSvg(url);
+  $('#show').hidden = false;
+  keepAwake(true);
+  try { document.documentElement.requestFullscreen?.().catch(() => {}); } catch (e) {}
+}
+function hideQr() {
+  $('#show').hidden = true;
+  if (!S.alert && !S.countdown) keepAwake(false);
+  try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {}
+}
+function stopScan() { $('#scan').hidden = true; scanStream?.getTracks().forEach(t => t.stop()); scanStream = null; }
+
+/* ---------- Alarme : son, vibration, écran allumé ---------- */
+function prepAudio() { try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch (e) {} }
+function siren() {
+  try {
+    navigator.vibrate?.([600, 200, 600, 200, 600, 200, 1200]);
+    if (!audio) return;
+    const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
+    o.type = 'square'; g.gain.value = 0.15; o.connect(g); g.connect(audio.destination);
+    for (let i = 0; i < 6; i++) { o.frequency.setValueAtTime(880, t + i * 0.5); o.frequency.setValueAtTime(660, t + i * 0.5 + 0.25); }
+    o.start(t); o.stop(t + 3);
+  } catch (e) {}
+}
+async function keepAwake(on) {
+  try {
+    if (on && !wakeLock && 'wakeLock' in navigator) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); }
+    if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; }
+  } catch (e) {}
+}
+
+/* ---------- Évacuation ---------- */
+function startAlert() {
+  S.countdown = null; S.alert = {startedAt: Date.now()}; S.checks = {}; save();
+  siren(); if (useGps()) startWatch(); keepAwake(true); goTab('moi'); render();
+  if (useWifi() && S.site.ips.length) checkNet();
+  if (pos && useGps()) onPresence();
+}
+function endAlert() {
+  const c = counts();
+  S.history.unshift({startedAt: S.alert.startedAt, endedAt: Date.now(), ...c, me: S.checks[ME] ? {...S.checks[ME]} : null});
+  S.history = S.history.slice(0, 30);
+  S.alert = null; S.checks = {}; save();
+  keepAwake(false); render();
+}
+function mark(id, status, extra = {}) {
+  if (!S.alert) return;
+  if (status === 'clear') delete S.checks[id];
+  else S.checks[id] = {status, at: Date.now(), ...extra};
+  if (id === ME && status === 'safe' && extra.auto) navigator.vibrate?.(200);
+  save(); render();
+}
+function counts() {
+  const c = {total: 0, safe: 0, absent: 0, help: 0, horszone: 0, attente: 0, dedans: 0, sorti: 0};
+  roster().forEach(p => { c.total++; c[statusOf(p.id)]++; });
+  c.missing = c.attente + c.help + c.horszone + c.dedans + c.sorti;
+  return c;
+}
+function checkNow(status) {
+  if (status === 'safe' && presence().inside === true) { warn(`Vous êtes encore détecté dans le bâtiment (${presence().wifi ? 'Wi-Fi du site' : 'zone GPS'}). Sortez avant de pointer.`); return; }
+  if (status === 'safe' && !useGps()) { mark(ME, 'safe', {manual: true, via: 'Wi-Fi'}); return; }
+  if (!navigator.geolocation || !isSecureContext) { mark(ME, status === 'safe' ? 'horszone' : status, {gps: false}); return; }
+  const b = $('#meSafe'); if (b) { b.disabled = true; b.textContent = 'Localisation…'; }
+  navigator.geolocation.getCurrentPosition(g => {
+    pos = {lat: g.coords.latitude, lng: g.coords.longitude, acc: g.coords.accuracy, at: Date.now(), ts: g.timestamp};
+    const n = nearest(pos);
+    const st = status === 'safe' && !n?.inside ? 'horszone' : status;
+    mark(ME, st, {point: n?.pt.id || '', dist: n ? Math.round(n.d) : null, lat: pos.lat, lng: pos.lng, acc: pos.acc});
+    if (st === 'horszone') warn(n ? `Vous êtes à ${Math.round(n.d)} m de « ${n.pt.name} » (rayon ${n.pt.radius} m) : pas encore dans la zone.` : 'Aucun point de rassemblement défini.');
+  }, e => { warn(gpsErr(e)); mark(ME, status === 'safe' ? 'horszone' : status, {gps: false}); }, {enableHighAccuracy: true, timeout: 20000, maximumAge: 5000});
+}
+
+/* ---------- Rendu ---------- */
+function renderBand() {
+  const band = $('#band');
+  band.className = S.alert ? 'on' : S.countdown ? 'wait' : '';
+  if (S.alert) {
+    const c = counts(), m = Math.floor((Date.now() - S.alert.startedAt) / 60000);
+    $('#bTitle').textContent = c.missing ? `${c.missing} personne${c.missing > 1 ? 's' : ''} manquante${c.missing > 1 ? 's' : ''}` : 'Tout le monde est en sécurité';
+    $('#bSub').textContent = `Évacuation de test depuis ${hm(S.alert.startedAt)} · ${m} min`;
+    $('#bKpis').hidden = false;
+    $('#bKpis').innerHTML = [['En sécurité', c.safe], ['Manquants', c.missing], ['Absents', c.absent]].map(([l, v]) => `<div class="k"><b>${v}</b>${l}</div>`).join('');
+    $('#bActs').innerHTML = confirmEnd ? '<button id="endOk">Confirmer la clôture</button><button id="endNo">Annuler</button>' : '<button id="end">Clôturer l\'évacuation</button>';
+  } else if (S.countdown) {
+    const s = Math.max(0, Math.ceil((S.countdown - Date.now()) / 1000));
+    $('#bTitle').textContent = `Alerte dans ${s} s`;
+    $('#bSub').textContent = 'Gardez l\'app ouverte (écran verrouillé possible sur Android). L\'alarme sonnera et vibrera.';
+    $('#bKpis').hidden = true;
+    $('#bActs').innerHTML = '<button id="cancel">Annuler</button>';
+  } else {
+    $('#bTitle').textContent = 'Aucune évacuation en cours';
+    $('#bSub').textContent = S.points.length ? `${S.points.length} point${S.points.length > 1 ? 's' : ''} de rassemblement · ${roster().length} personne${roster().length > 1 ? 's' : ''}` : 'Commencez par créer un point de rassemblement dans Réglages.';
+    $('#bKpis').hidden = true;
+    $('#bActs').innerHTML = '<button id="go">Déclencher maintenant</button><button id="go60">Dans 1 minute</button>';
+  }
+}
+
+function renderMe() {
+  const box = $('#meBox');
+  if (!S.alert) {
+    box.innerHTML = `<h2>${esc(S.me || 'Moi')}</h2><p>Pour tester : créez un point de rassemblement, éloignez-vous de quelques dizaines de mètres, déclenchez l'alerte puis revenez vers le point. Le pointage se fera automatiquement en entrant dans la zone.</p>`;
+    return;
+  }
+  const ck = S.checks[ME], s = statusOf(ME);
+  const st = s === 'safe' ? `<p><span class="dot s"></span> En sécurité à ${hm(ck.at)}${ck.point ? ' · ' + esc(ptName(ck.point)) : ''}${ck.auto ? ' · détecté par GPS' : ''}</p>`
+    : s === 'help' ? `<p><span class="dot h"></span> Demande d'aide à ${hm(ck.at)}</p>`
+    : s === 'dedans' ? `<p><span class="dot h"></span> <b>Encore détecté dans le bâtiment</b> (${esc(ck.via || '')}) : sortez par l'issue la plus proche.</p>`
+    : s === 'sorti' ? `<p><span class="dot z"></span> Sorti du bâtiment à ${hm(ck.at)}. Rejoignez le point de rassemblement.</p>`
+    : s === 'horszone' ? `<p><span class="dot z"></span> Pointé hors zone à ${hm(ck.at)}${ck.dist != null ? ` (${ck.dist} m du point)` : ''}. Rejoignez la zone : le pointage se corrigera tout seul.</p>`
+    : '<p><span class="dot"></span> Pas encore pointé</p>';
+  box.innerHTML = `<h2>${esc(S.me || 'Moi')}</h2>${st}
+    ${s === 'safe' ? '' : '<button id="meSafe" class="big safe">Je suis au point de rassemblement</button>'}
+    <button id="meHelp" class="big help">J'ai besoin d'aide</button>`;
+}
+
+function renderGps() {
+  const box = $('#gpsBox');
+  if (!pos) {
+    box.innerHTML = `<h2>GPS</h2><p class="muted">${watchId !== null ? 'Recherche de la position…' : 'Le GPS est lu pendant une évacuation, ou pour tester maintenant.'}</p>${watchId === null ? '<button id="gpsOn">Tester le GPS maintenant</button>' : ''}`;
+    return;
+  }
+  const n = nearest(pos), age = Math.round((Date.now() - pos.at) / 1000);
+  const pct = n ? Math.max(0, Math.min(100, Math.round(100 * (1 - Math.max(0, n.d - n.pt.radius) / 200)))) : 0;
+  box.innerHTML = `<h2>GPS</h2>
+    <div class="gps">
+      <div><b>${n ? Math.round(n.d) + ' m' : '–'}</b>${n ? 'de « ' + esc(n.pt.name) + ' »' : 'aucun point défini'}</div>
+      <div><b>± ${Math.round(pos.acc)} m</b>précision</div>
+      <div><b>${n ? (n.inside ? 'Dans la zone' : 'Hors zone') : '–'}</b>${n ? 'rayon ' + n.pt.radius + ' m' : ''}</div>
+      <div><b>${age} s</b>dernière mesure</div>
+    </div>
+    ${n ? `<div class="meter" aria-label="Proximité de la zone"><i style="width:${pct}%"></i></div>` : ''}
+    <p class="small muted">${pos.lat.toFixed(6)}, ${pos.lng.toFixed(6)}</p>
+    ${!S.alert ? '<button id="gpsOff">Arrêter le GPS</button>' : ''}`;
+}
+
+function renderRoll() {
+  const order = {help: 0, dedans: 1, horszone: 2, sorti: 3, attente: 4, safe: 5, absent: 6};
+  if (!S.alert) { $('#roll').innerHTML = `<h2>Appel</h2><p class="muted">L'appel s'affiche ici pendant une évacuation. ${roster().length} personne${roster().length > 1 ? 's' : ''} seront appelées.</p>`; return; }
+  $('#roll').innerHTML = '<h2>Appel</h2>' + roster().sort((a, b) => order[statusOf(a.id)] - order[statusOf(b.id)]).map(p => {
+    const s = statusOf(p.id), ck = S.checks[p.id];
+    const info = s === 'safe' ? `En sécurité · ${hm(ck.at)}${ck.point ? ' · ' + esc(ptName(ck.point)) : ''}${ck.auto ? ' · GPS' : ck.via ? ' · confirmé (Wi-Fi)' : ck.manual ? ' · manuel' : ''}`
+      : s === 'help' ? `Demande d'aide · ${hm(ck.at)}` : s === 'dedans' ? `Encore dans le bâtiment · ${esc(ck.via || '')}` : s === 'sorti' ? `Sorti du bâtiment · ${hm(ck.at)}` : s === 'horszone' ? `Hors zone${ck.dist != null ? ' · ' + ck.dist + ' m' : ''}` : s === 'absent' ? 'Absent du site' : 'Pas encore pointé';
+    const btns = ['safe', 'absent'].includes(s) ? `<button data-mark="clear" data-id="${esc(p.id)}">Annuler</button>`
+      : `<button data-mark="safe" data-id="${esc(p.id)}" class="safe">Présent</button><button data-mark="absent" data-id="${esc(p.id)}">Absent</button>`;
+    const dot = {safe: 's', help: 'h', absent: 'a', horszone: 'z', dedans: 'h', sorti: 'z'}[s] || '';
+    const extra = p.visitor ? `Visiteur${p.societe ? ' · ' + esc(p.societe) : ''} · <a href="tel:${esc(p.tel)}">${esc(p.tel)}</a><br>` : '';
+    return `<div class="row"><span class="dot ${dot}"></span><div class="n"><b>${esc(p.name)}${p.id === ME ? ' (moi)' : ''}</b><span class="small muted">${extra}${info}</span></div><span class="b">${btns}</span></div>`;
+  }).join('');
+}
+
+function renderReg() {
+  if (!$('#fMe').contains(document.activeElement)) {
+    const pf = S.profile || {};
+    $('#pfType').value = pf.type || 'employe'; $('#pfPrenom').value = pf.prenom || ''; $('#pfNom').value = pf.nom || ''; $('#pfTel').value = pf.tel || ''; $('#pfSoc').value = pf.societe || '';
+  }
+  $('#pts').innerHTML = S.points.length ? S.points.map(p => `<div class="row"><div class="n"><b>${esc(p.name)}</b><span class="small muted">rayon ${p.radius} m · <a href="https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lng}#map=19/${p.lat}/${p.lng}" target="_blank" rel="noopener">${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}</a></span></div><button data-rmpt="${esc(p.id)}">Supprimer</button></div>`).join('') : '<p class="muted">Aucun point.</p>';
+  $('#pers').innerHTML = S.people.length ? S.people.map(p => `<div class="row"><div class="n"><b>${esc(p.name)}</b></div><button data-rmper="${esc(p.id)}">Retirer</button></div>`).join('') : '<p class="muted">Personne d\'autre.</p>';
+  $('#hist').innerHTML = S.history.length ? S.history.map(h => `<div class="row"><div class="n"><b>${new Date(h.startedAt).toLocaleDateString('fr-BE')} · ${hm(h.startedAt)} → ${hm(h.endedAt)}</b><span class="small muted">${h.safe}/${h.total} en sécurité${h.me?.status === 'safe' ? ` · moi : ${h.me.auto ? 'détecté par GPS' : 'pointé'} après ${Math.round((h.me.at - h.startedAt) / 1000)} s` : ' · moi : non confirmé'}</span></div></div>`).join('') : '<p class="muted">Aucun test.</p>';
+}
+
+function renderPresence() {
+  const p = presence(), box = $('#siteBox');
+  const cfg = (useGps() && S.site.bld) || (useWifi() && S.site.ips.length);
+  const label = {gps: 'GPS', wifi: 'Wi-Fi du site', both: 'GPS + Wi-Fi'}[S.method];
+  let head;
+  if (!cfg) head = '<p class="muted">Non configurée : définissez la zone du bâtiment ou le Wi-Fi du site dans Réglages.</p>';
+  else if (p.inside === null) head = `<p class="pres">Inconnu</p><p class="small muted">${useGps() && !pos ? 'Pas encore de position GPS. ' : ''}${useWifi() && !net.at ? 'Réseau pas encore vérifié.' : ''}</p>`;
+  else head = `<p class="pres ${p.inside ? 'in' : 'out'}">${p.inside ? 'Dans le bâtiment' : 'Hors du bâtiment'}</p>`;
+  const lines = [];
+  if (useWifi() && S.site.ips.length) lines.push(`Wi-Fi : ${net.busy ? 'vérification…' : net.err ? esc(net.err) : net.ip ? `${p.wifi ? 'connecté au réseau du site' : 'autre réseau'}${net.type ? ' (' + esc(net.type) + ')' : ''} · ${hm(net.at)}` : 'non vérifié'}`);
+  if (useGps() && S.site.bld) lines.push(`GPS : ${pos ? `${Math.round(dist(pos.lat, pos.lng, S.site.bld.lat, S.site.bld.lng))} m du centre du bâtiment (rayon ${S.site.bld.radius} m, précision ± ${Math.round(pos.acc)} m)` : 'pas de position'}`);
+  box.innerHTML = `<h2>Présence · ${label}</h2>${head}${lines.length ? `<p class="small muted">${lines.join('<br>')}</p>` : ''}
+    <div class="acts">${useWifi() && S.site.ips.length ? '<button id="netCheck2">Vérifier le réseau</button>' : ''}${useGps() && S.site.bld && watchId === null ? '<button id="gpsOn2">Lire le GPS</button>' : ''}</div>`;
+  renderSiteCfg();
+}
+function renderSiteCfg() {
+  document.querySelectorAll('#method button').forEach(b => { b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', b.dataset.m === S.method); });
+  $('#cfgGps').hidden = !useGps(); $('#cfgWifi').hidden = !useWifi();
+  const b = S.site.bld;
+  $('#bldInfo').innerHTML = b ? `Zone enregistrée : rayon ${b.radius} m · <a href="https://www.openstreetmap.org/?mlat=${b.lat}&mlon=${b.lng}#map=19/${b.lat}/${b.lng}" target="_blank" rel="noopener">${b.lat.toFixed(5)}, ${b.lng.toFixed(5)}</a> <button type="button" id="bldDel">Supprimer</button>` : '<span class="muted">Aucune zone enregistrée.</span>';
+  $('#netInfo').textContent = net.busy ? 'Vérification…' : net.err ? net.err : net.ip ? `Réseau actuel : ${net.ip}${S.site.ips.includes(net.ip) ? ' (déjà enregistré)' : ''}${net.type ? ' · ' + net.type : ''}` : '';
+  $('#ips').innerHTML = S.site.ips.map(ip => `<div class="row"><div class="n"><b>${esc(ip)}</b><span class="small muted">Wi-Fi du site</span></div><button type="button" data-rmip="${esc(ip)}">Retirer</button></div>`).join('') || '<p class="muted small">Aucun réseau enregistré.</p>';
+}
+function render() { renderBand(); renderMe(); renderPresence(); renderGps(); renderRoll(); renderReg(); renderPres(); }
+function goTab(t) {
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('cur', x.dataset.t === t));
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('cur', v.id === 'v-' + t));
+  scrollTo(0, 0);
+}
+
+/* ---------- Actions ---------- */
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const d = b.dataset;
+  if (d.t) { if (d.t === 'reg') renderQr(); return goTab(d.t); }
+  if (b.id === 'pChoEmp') { presMode = 'emp'; return renderPres(); }
+  if (b.id === 'pChoVis') { presMode = 'vis'; return renderPres(); }
+  if (b.id === 'pCancel') { presMode = null; return renderPres(); }
+  if (b.id === 'kiosk') { presMode = 'kiosk'; presMsg = ''; scrollTo(0, 0); return renderPres(); }
+  if (b.id === 'pOut') { const v = myVisit(); if (v) v.outAt = Date.now(); presMsg = 'Sortie enregistrée.'; save(); return render(); }
+  if (b.id === 'pManual') { if (!S.profile) { presMode = 'choose'; return renderPres(); } checkInMe('manuel'); presMsg = 'Présence enregistrée.'; return render(); }
+  if (b.id === 'scanBtn') return startScan();
+  if (b.id === 'scanClose') return stopScan();
+  if (d.vout) { const v = S.visits.find(x => x.id === d.vout); if (v) v.outAt = Date.now(); save(); return render(); }
+  if (b.id === 'qrPrint') { renderQr(); return window.print(); }
+  if (b.id === 'qrCopy') { navigator.clipboard?.writeText(presenceUrl()).then(() => warn('Lien copié.'), () => warn(presenceUrl())); return; }
+  if (b.id === 'qrTest') return handlePresence();
+  if (b.id === 'showBtn' || b.id === 'qrShow') return showQr();
+  if (b.id === 'showClose') return hideQr();
+  if (d.m) { S.method = d.m; save(); if (useGps() && (S.alert || S.countdown)) startWatch(); netLoop(); return render(); }
+  if (b.id === 'netCheck' || b.id === 'netCheck2') return checkNet();
+  if (b.id === 'gpsOn2') { startWatch(); return render(); }
+  if (b.id === 'netSave') return (async () => {
+    await checkNet();
+    if (!net.ip) return warn('Impossible de lire l\'adresse du réseau. Vérifiez la connexion internet.');
+    if (net.type === 'cellular') return warn('Le téléphone est sur le réseau mobile : connectez-vous au Wi-Fi du site.');
+    if (!S.site.ips.includes(net.ip)) S.site.ips.push(net.ip);
+    save(); netLoop(); warn('Réseau enregistré comme Wi-Fi du site.'); render();
+  })();
+  if (d.rmip) { S.site.ips = S.site.ips.filter(x => x !== d.rmip); save(); netLoop(); return render(); }
+  if (b.id === 'bldDel') { S.site.bld = null; save(); return render(); }
+  if (b.id === 'bldHere') {
+    if (!navigator.geolocation || !isSecureContext) return warn('Le GPS demande une page en HTTPS.');
+    b.textContent = 'Localisation…'; b.disabled = true;
+    navigator.geolocation.getCurrentPosition(g => {
+      $('#bldLat').value = g.coords.latitude.toFixed(6); $('#bldLng').value = g.coords.longitude.toFixed(6);
+      warn(`Position relevée (précision ± ${Math.round(g.coords.accuracy)} m).`);
+      b.textContent = 'Ma position actuelle'; b.disabled = false;
+    }, err => { warn(gpsErr(err)); b.textContent = 'Ma position actuelle'; b.disabled = false; }, {enableHighAccuracy: true, timeout: 20000, maximumAge: 0});
+    return;
+  }
+  if (b.id === 'go') { prepAudio(); return startAlert(); }
+  if (b.id === 'go60') { prepAudio(); S.countdown = Date.now() + 60000; save(); keepAwake(true); if (useGps()) startWatch(); return render(); }
+  if (b.id === 'cancel') { S.countdown = null; save(); keepAwake(false); return render(); }
+  if (b.id === 'end') { confirmEnd = true; return renderBand(); }
+  if (b.id === 'endNo') { confirmEnd = false; return renderBand(); }
+  if (b.id === 'endOk') { confirmEnd = false; stopWatch(); return endAlert(); }
+  if (b.id === 'meSafe') return checkNow('safe');
+  if (b.id === 'meHelp') return checkNow('help');
+  if (b.id === 'gpsOn') { startWatch(); return renderGps(); }
+  if (b.id === 'gpsOff') { stopWatch(); pos = null; return renderGps(); }
+  if (d.mark) return mark(d.id, d.mark, {manual: true});
+  if (d.rmpt) { S.points = S.points.filter(p => p.id !== d.rmpt); save(); return render(); }
+  if (d.rmper) { S.people = S.people.filter(p => p.id !== d.rmper); save(); return render(); }
+  if (b.id === 'reset') {
+    if (b.dataset.sure) { localStorage.removeItem(KEY); location.reload(); return; }
+    b.dataset.sure = 1; b.textContent = 'Confirmer : tout effacer'; b.className = 'help'; return;
+  }
+  if (b.id === 'ptHere') {
+    if (!navigator.geolocation || !isSecureContext) return warn('Le GPS demande une page en HTTPS.');
+    b.textContent = 'Localisation…'; b.disabled = true;
+    navigator.geolocation.getCurrentPosition(g => {
+      $('#ptLat').value = g.coords.latitude.toFixed(6); $('#ptLng').value = g.coords.longitude.toFixed(6);
+      warn(`Position relevée (précision ± ${Math.round(g.coords.accuracy)} m).${g.coords.accuracy > 30 ? ' Précision faible : attendez quelques secondes à découvert et recommencez.' : ''}`);
+      b.textContent = 'Ma position actuelle'; b.disabled = false;
+    }, err => { warn(gpsErr(err)); b.textContent = 'Ma position actuelle'; b.disabled = false; }, {enableHighAccuracy: true, timeout: 20000, maximumAge: 0});
+  }
+});
+$('#fMe').addEventListener('submit', e => {
+  e.preventDefault();
+  S.profile = {type: $('#pfType').value, prenom: $('#pfPrenom').value.trim(), nom: $('#pfNom').value.trim(), tel: $('#pfTel').value.trim(), societe: $('#pfSoc').value.trim()};
+  S.me = fullName(S.profile) || 'Moi'; save(); render(); warn('Profil enregistré.');
+});
+/* Formulaire de présence (employé, visiteur sur son téléphone, visiteur enregistré à l'accueil) */
+document.addEventListener('submit', e => {
+  if (e.target.id !== 'fPres') return;
+  e.preventDefault();
+  const kind = e.target.dataset.kind, g = id => ($('#' + id)?.value || '').trim();
+  const data = {prenom: g('vPrenom'), nom: g('vNom'), tel: g('vTel'), societe: g('vSoc')};
+  if (!/^[+0-9 ()./-]{6,20}$/.test(data.tel)) return warn('Numéro de téléphone invalide.');
+  if (kind === 'kiosk') {
+    S.visits.unshift({id: uid(), who: 'visitor', type: 'visiteur', ...data, host: g('vHost'), inAt: Date.now(), via: 'accueil'});
+    presMsg = `${esc(fullName(data))} est enregistré présent.`;
+  } else {
+    const prof = {type: kind === 'emp' ? 'employe' : 'visiteur', ...data};
+    if (kind === 'emp' || $('#vKeep')?.checked) S.profile = prof;
+    const keep = S.profile; S.profile = prof; checkInMe('QR code'); S.profile = kind === 'emp' || $('#vKeep')?.checked ? prof : keep;
+    const v = myVisit(); if (v && kind !== 'emp') v.host = g('vHost');
+    presMsg = `Bienvenue ${esc(data.prenom)}, votre présence est enregistrée.`;
+  }
+  presMode = null; warn(''); save(); render(); scrollTo(0, 0);
+});
+$('#fPt').addEventListener('submit', e => {
+  e.preventDefault();
+  const lat = parseFloat($('#ptLat').value.replace(',', '.')), lng = parseFloat($('#ptLng').value.replace(',', '.'));
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return warn('Latitude ou longitude invalide.');
+  S.points.push({id: uid(), name: $('#ptName').value.trim(), lat, lng, radius: Math.min(500, Math.max(10, Number($('#ptRad').value) || 40))});
+  save(); e.target.reset(); $('#ptRad').value = 40; warn('Point ajouté.'); render();
+});
+$('#fBld').addEventListener('submit', e => {
+  e.preventDefault();
+  const lat = parseFloat($('#bldLat').value.replace(',', '.')), lng = parseFloat($('#bldLng').value.replace(',', '.'));
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return warn('Latitude ou longitude invalide.');
+  const radius = Math.min(500, Math.max(10, Number($('#bldRad').value) || 30));
+  const clash = S.points.find(p => dist(lat, lng, p.lat, p.lng) < radius + p.radius);
+  S.site.bld = {lat, lng, radius}; save(); render();
+  warn(clash ? `Zone enregistrée. Attention : elle chevauche le point « ${clash.name} ». Une personne à ce point serait vue comme encore dans le bâtiment.` : 'Zone du bâtiment enregistrée.');
+});
+$('#fPer').addEventListener('submit', e => { e.preventDefault(); const n = $('#perName').value.trim(); if (!n) return; S.people.push({id: uid(), name: n}); save(); e.target.reset(); render(); });
+
+/* Minuterie : compte à rebours, âge de la mesure GPS */
+ticker = setInterval(() => {
+  if (S.countdown && Date.now() >= S.countdown) startAlert();
+  else if (S.countdown || S.alert) { renderBand(); if (pos) renderGps(); }
+}, 1000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && (S.alert || S.countdown || !$('#show').hidden)) keepAwake(true); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#show').hidden) hideQr(); });
+
+if (S.alert || S.countdown) { if (useGps()) startWatch(); keepAwake(true); }
+netLoop();
+tidyVisits();
+render();
+addEventListener('hashchange', () => { if (location.hash === '#presence') handlePresence(); });
+if (location.hash === '#presence') handlePresence();
+if (!isSecureContext) warn('Cette page n\'est pas ouverte en HTTPS : le téléphone bloquera le GPS. Ouvrez-la depuis son adresse en ligne (https://…).');
+}
+</script>
+</body></html>
