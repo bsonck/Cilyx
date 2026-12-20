@@ -2,12 +2,14 @@
 <html lang="fr"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#0a5cff">
+<meta name="theme-color" content="#00a05a">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Évacuation">
-<title>Évacuation – test</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' fill='%2300a05a'/%3E%3Cpath fill='%23fff' d='M60 330h80v-40l60 60-60 60v-40H60z'/%3E%3Ccircle fill='%23fff' cx='300' cy='120' r='44'/%3E%3C/svg%3E">
+<title>Évacuation</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
 <style>
 :root{color-scheme:light dark;--bg:#fff;--ink:#10141a;--mute:#5b6472;--line:#e3e6eb;--card:#f4f6f8;--red:#e6261f;--green:#00a05a;--blue:#0a5cff;--amber:#ffb400}
 @media (prefers-color-scheme:dark){:root{--bg:#0e1116;--ink:#eef1f5;--mute:#9aa3b2;--line:#262c36;--card:#171c24}}
@@ -87,29 +89,85 @@ nav{position:fixed;inset:auto 0 0 0;display:grid;grid-template-columns:repeat(6,
 nav button{background:none;border-radius:0;min-height:64px;font-size:12px;padding:8px 1px;color:var(--mute)}
 nav button.cur{color:var(--ink);box-shadow:inset 0 3px 0 var(--blue)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.onboard nav,.onboard #band{display:none!important}
+.onboard{padding-bottom:24px}
+#net{font-size:12px;text-align:center;color:var(--mute);margin:0}
+#net.off{color:var(--red);font-weight:700}
+.linkbox{font-size:13px;overflow-wrap:anywhere;background:var(--bg);border-radius:10px;padding:10px 12px}
+.tabs2{display:flex;gap:8px}.tabs2 button.cur{background:var(--ink);color:var(--bg)}
 </style></head><body>
 
 <header id="band" role="button" tabindex="0" aria-label="Statut d'alerte"><div class="in">
-  <h1 id="bTitle"></h1>
+  <h1 id="bTitle">Chargement…</h1>
   <div id="bSub"></div>
 </div></header>
 
 <main>
   <p id="warn" class="card" hidden role="status" aria-live="polite"></p>
 
-  <section id="v-moi" class="view cur">
-    <div id="meBox" class="card"></div>
-    <div id="siteBox" class="card"></div>
-    <p class="small muted">Version de test sur un seul appareil : les données restent sur ce téléphone. Urgence vitale : <b>112</b>.</p>
+  <!-- ===== Installation (premier lancement, sans lien) ===== -->
+  <section id="v-setup" class="view">
+    <div class="card">
+      <h2>Installation</h2>
+      <p>Vous avez reçu un <b>lien d'invitation</b> d'un collègue ? Ouvrez-le simplement : l'app se configure toute seule.</p>
+      <div class="tabs2"><button id="stNew" class="cur" type="button">Nouvelle installation</button><button id="stJoin" type="button">Rejoindre avec un code</button></div>
+      <form id="fSetup" class="grid2">
+        <label>Adresse Supabase (Project URL)<input id="suUrl" required inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://xxxx.supabase.co"></label>
+        <label>Clé publique (anon / publishable)<input id="suKey" required autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+        <label id="suNameL">Nom de l'entreprise<input id="suName" autocomplete="organization" placeholder="ex. CILYX"></label>
+        <label id="suCodeL" hidden>Code secret du personnel<input id="suCode" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+        <button class="go">Continuer</button>
+      </form>
+      <p class="small muted">Ces informations se trouvent dans Supabase › Project Settings › API (voir le guide d'installation).</p>
+    </div>
   </section>
 
+  <!-- ===== Qui êtes-vous ? ===== -->
+  <section id="v-who" class="view">
+    <div class="card">
+      <h2 id="whoTitle">Qui êtes-vous ?</h2>
+      <p class="small muted">Choisissez votre nom, ou ajoutez-vous si vous êtes nouveau. Ce téléphone vous sera associé.</p>
+      <div id="whoList" class="choice"></div>
+    </div>
+    <form id="fWho" class="card">
+      <h2>Je suis nouveau</h2>
+      <div class="grid2">
+        <label>Prénom<input id="whoP" required autocomplete="given-name"></label>
+        <label>Nom<input id="whoN" required autocomplete="family-name"></label>
+        <label>Téléphone<input id="whoT" type="tel" inputmode="tel" required autocomplete="tel"></label>
+        <button class="go">M'ajouter</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- ===== Accueil ===== -->
+  <section id="v-moi" class="view">
+    <div id="meBox" class="card"></div>
+    <div id="siteBox" class="card"></div>
+    <p class="small muted">Urgence vitale : <b>112</b>.</p>
+  </section>
+
+  <!-- ===== Alerte ===== -->
+  <section id="v-alerte" class="view">
+    <div id="alertBox" class="card"></div>
+    <div class="card" id="roll"></div>
+    <div class="card"><h2>Dernières évacuations</h2><div id="hist"></div></div>
+  </section>
+
+  <!-- ===== Présences ===== -->
   <section id="v-pres" class="view">
     <div id="inBox" class="stack"></div>
     <div class="card"><h2>Journal des entrées et sorties</h2><div id="journal"></div></div>
   </section>
 
+  <!-- ===== Visiteurs ===== -->
   <section id="v-vis" class="view">
-    <div class="card"><h2>Application visiteur</h2><p class="small muted">Une page unique pour le visiteur : présence, identification, localisation et Wi-Fi. Elle s'ouvre en scannant le QR code généré ci-dessous, ou depuis ce bouton.</p><a class="btn go" href="visiteur.html" id="openVisApp">Ouvrir l'application visiteur</a></div>
+    <div class="card">
+      <h2>Application visiteur</h2>
+      <p class="small muted">Partagez ce lien (ou affichez son QR code à l'accueil) : le visiteur s'inscrit lui-même sur son téléphone.</p>
+      <div class="acts"><button id="shareVis" class="go">Partager le lien de l'app visiteur</button><button id="showVisLink">Afficher le QR code</button></div>
+    </div>
     <div id="visQr" class="card" hidden></div>
     <form id="fVis" class="card">
       <h2>Enregistrer un visiteur</h2>
@@ -122,20 +180,23 @@ nav button.cur{color:var(--ink);box-shadow:inset 0 3px 0 var(--blue)}
         <label id="visBldL">Bâtiment<select id="visBld"></select></label>
       </div>
       <label class="chk"><input type="checkbox" id="visWifi"> Partager l'accès au réseau Wi-Fi</label>
-      <div id="visWifiCfg" hidden>
-        <div class="grid2">
-          <label>Nom du réseau (exact)<input id="wSsid" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
-          <label>Mot de passe<input id="wPass" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
-          <label>Sécurité<select id="wSec"><option value="WPA">WPA / WPA2 / WPA3</option><option value="nopass">Réseau ouvert</option></select></label>
-        </div>
-        <p class="small muted">Utilisez de préférence un réseau invités. Ces informations sont gardées sur ce téléphone pour les prochains visiteurs.</p>
-      </div>
       <button class="big go">Générer le QR code du visiteur</button>
     </form>
     <div class="card"><h2>Visiteurs sur site</h2><div id="visList"></div></div>
-    <div class="card" id="empCard">
+    <form id="fWifi" class="card">
+      <h2>Wi-Fi invités</h2>
+      <div class="grid2">
+        <label>Nom du réseau (exact)<input id="wSsid" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+        <label>Mot de passe<input id="wPass" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+        <label>Sécurité<select id="wSec"><option value="WPA">WPA / WPA2 / WPA3</option><option value="nopass">Réseau ouvert</option></select></label>
+      </div>
+      <label class="chk"><input type="checkbox" id="wSelf"> Le partager aussi avec les visiteurs qui s'inscrivent par le lien</label>
+      <button>Enregistrer le Wi-Fi</button>
+      <p class="small muted">Utilisez de préférence un réseau invités : son mot de passe est montré aux visiteurs.</p>
+    </form>
+    <div class="card">
       <h2>Employés pouvant recevoir des visiteurs</h2>
-      <p class="small muted">Vous êtes l'hôte par défaut (votre profil). Ajoutez vos collègues pour pouvoir les choisir comme hôte : le visiteur verra leur nom et pourra les appeler.</p>
+      <p class="small muted">Tous les employés inscrits dans l'app. Vous pouvez aussi ajouter un collègue qui n'utilise pas l'app.</p>
       <form id="fEmp" class="grid2">
         <label>Nom et prénom<input id="empName" required autocomplete="off"></label>
         <label>Téléphone<input id="empTel" type="tel" inputmode="tel" required autocomplete="off"></label>
@@ -145,8 +206,7 @@ nav button.cur{color:var(--ink);box-shadow:inset 0 3px 0 var(--blue)}
     </div>
   </section>
 
-  <section id="v-guest" class="view"></section>
-
+  <!-- ===== Bâtiments ===== -->
   <section id="v-bat" class="view">
     <div class="card">
       <h2>Bâtiments</h2>
@@ -158,7 +218,7 @@ nav button.cur{color:var(--ink);box-shadow:inset 0 3px 0 var(--blue)}
       <h2 id="bldTitle">Nouveau bâtiment</h2>
       <label>Nom du bâtiment<input id="bName" required autocomplete="off" placeholder="ex. CILYX Liège"></label>
       <h3>Localisation</h3>
-      <p class="small muted">Placez-vous au centre du bâtiment et touchez « Ma position actuelle ». À l'intérieur, le GPS est moins précis : relevez de préférence la position dehors, devant l'entrée, puis ajustez le rayon.</p>
+      <p class="small muted">Placez-vous au centre du bâtiment (de préférence dehors, devant l'entrée) et touchez « Ma position actuelle », puis ajustez le rayon.</p>
       <div class="grid2">
         <label>Latitude<input id="bLat" inputmode="decimal" autocomplete="off"></label>
         <label>Longitude<input id="bLng" inputmode="decimal" autocomplete="off"></label>
@@ -166,7 +226,7 @@ nav button.cur{color:var(--ink);box-shadow:inset 0 3px 0 var(--blue)}
       </div>
       <label>Rayon de détection : <output id="bRadOut">30 m</output><input id="bRad" type="range" min="10" max="500" step="5" value="30"></label>
       <h3>Wi-Fi</h3>
-      <p class="small muted">Les navigateurs ne donnent pas le nom du Wi-Fi : l'app reconnaît le réseau par l'adresse internet publique du bâtiment. Connectez-vous au Wi-Fi (sans VPN), puis touchez « Enregistrer le Wi-Fi actuel ». Faites-le pour chaque réseau (personnel, invités…).</p>
+      <p class="small muted">Les navigateurs ne donnent pas le nom du Wi-Fi : l'app reconnaît le réseau par l'adresse internet publique du bâtiment. Connectez-vous au Wi-Fi (sans VPN), puis touchez « Enregistrer le Wi-Fi actuel ».</p>
       <label>Nom du réseau<input id="bNetName" autocomplete="off"></label>
       <div class="acts"><button type="button" id="bNetAdd">Enregistrer le Wi-Fi actuel</button></div>
       <div id="bNetInfo" class="small"></div>
@@ -175,29 +235,33 @@ nav button.cur{color:var(--ink);box-shadow:inset 0 3px 0 var(--blue)}
     </form>
   </section>
 
-  <section id="v-alerte" class="view">
-    <div id="alertBox" class="card"></div>
-    <div class="card" id="roll"></div>
-  </section>
-
+  <!-- ===== Profil ===== -->
   <section id="v-reg" class="view">
-    <div class="card">
+    <form id="fMe" class="card">
       <h2>Mon profil</h2>
-      <p class="small muted">Enregistré sur ce téléphone : un scan du QR code « présence » vous inscrit alors automatiquement.</p>
-      <form id="fMe" class="grid2">
-        <label>Je suis<select id="pfType"><option value="employe">Employé</option><option value="visiteur">Visiteur / sous-traitant</option></select></label>
-        <label>Prénom<input id="pfPrenom" required autocomplete="given-name"></label>
-        <label>Nom<input id="pfNom" required autocomplete="family-name"></label>
-        <label>Téléphone<input id="pfTel" type="tel" required autocomplete="tel" inputmode="tel"></label>
-        <label>Société<input id="pfSoc" autocomplete="organization"></label>
-        <button class="go">Enregistrer le profil</button>
-      </form>
+      <div class="grid2">
+        <label>Nom et prénom<input id="pfName" required autocomplete="name"></label>
+        <label>Téléphone<input id="pfTel" type="tel" inputmode="tel" required autocomplete="tel"></label>
+        <button class="go">Enregistrer</button>
+      </div>
+    </form>
+    <div class="card" id="pushBox"></div>
+    <div class="card">
+      <h2>Inviter un collègue</h2>
+      <p class="small muted">Ce lien donne accès à toutes les données du site : partagez-le uniquement avec vos collègues.</p>
+      <div class="acts"><button id="shareStaff" class="go">Partager le lien d'invitation</button><button id="showStaffLink">Afficher le QR code</button></div>
+    </div>
+    <div class="card">
+      <h2>Ce téléphone</h2>
+      <p id="siteInfo" class="small muted"></p>
+      <div class="acts"><button id="switchUser">Changer d'utilisateur</button><button id="leaveSite">Quitter ce site</button></div>
     </div>
   </section>
+  <p id="net"></p>
 </main>
 
-<nav>
-  <button data-t="moi" class="cur">Accueil</button>
+<nav id="nav">
+  <button data-t="moi">Accueil</button>
   <button data-t="alerte">Alerte</button>
   <button data-t="pres">Présences</button>
   <button data-t="vis">Visiteurs</button>
@@ -205,19 +269,16 @@ nav button.cur{color:var(--ink);box-shadow:inset 0 3px 0 var(--blue)}
   <button data-t="reg">Profil</button>
 </nav>
 
-<script>
-/* Filet de sécurité : une erreur inattendue s'affiche à l'écran au lieu de bloquer l'app en silence. */
-addEventListener('error', e => { const w = document.getElementById('warn'); if (w) { w.hidden = false; w.textContent = 'Erreur de l\'app : ' + (e.message || 'inconnue') + '. Envoyez une capture de ce message.'; } });
-</script>
-<div id="scan" hidden><video id="scanVideo" playsinline muted></video><p style="color:#fff">Visez le QR code « présence »</p><button id="scanClose">Fermer</button></div>
 <div id="show" hidden role="dialog" aria-modal="true" aria-label="QR code">
-  <h1 id="showTitle">Présence dans le bâtiment</h1>
+  <h1 id="showTitle"></h1>
   <div class="code" id="showQr"></div>
-  <p id="showText">Scannez ce code avec l'appareil photo de votre téléphone.<br><span class="small">Employés : inscription automatique · Visiteurs : encodez vos coordonnées</span></p>
+  <p id="showText"></p>
   <button id="showClose">Fermer</button>
 </div>
-<div id="poster"><h1>Présence dans le bâtiment</h1><div id="posterQr"></div><p>Scannez ce code avec l'appareil photo de votre téléphone en entrant.<br>Employés : inscription automatique. Visiteurs : encodez vos coordonnées.</p></div>
 
+<script>
+addEventListener('error', e => { const w = document.getElementById('warn'); if (w) { w.hidden = false; w.textContent = 'Erreur de l\'app : ' + (e.message || 'inconnue') + '. Envoyez une capture de ce message.'; } });
+</script>
 <script>
 /* Encodeur QR : qrcode-terminal (vendor/QRCode, portage du générateur de Kazuhiko Arase), licence Apache-2.0 / MIT. */
 const QR = (() => { const M = {}; const req = n => { const k = n.replace("./", ""); if (!(k in M)) throw new Error(k); return M[k]; };
@@ -1476,462 +1537,269 @@ QRCode.createBytes = function(buffer, rsBlocks) {
 module.exports = QRCode;
 
 })(module, module.exports, require); M["index"] = module.exports; }
-const E = M.QRErrorCorrectLevel; return {make(text, level){ const q = new M.index(-1, E[level || 'M']); q.addData(text); q.make(); return q; }}; })();
+const E = M.QRErrorCorrectLevel; return {make(text){ const q = new M.index(-1, E.M); q.addData(text); q.make(); return q; }}; })();
+
 </script>
 <script>
 {
+/* =====================================================================
+   Outils
+   ===================================================================== */
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
-const hm = t => (t ? new Date(t).toLocaleTimeString('fr-BE', {hour: '2-digit', minute: '2-digit', second: '2-digit'}) : '');
-const KEY = 'evac-solo-v1';
-
-/* ---------- État local (ce téléphone uniquement) ---------- */
-let S = {me: 'Moi', people: [], points: [], alert: null, checks: {}, history: [], countdown: null, method: 'gps', site: {bld: null, ips: []}, profile: null, visits: []};
-try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
-/* Bâtiments : {id, name, lat, lng, radius, nets: [{ip, name}]}. Reprise automatique de l'ancien réglage unique. */
-function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
-function defaultNetName(b) { const base = `${b.name || 'Bâtiment'} - Wi-Fi`; let n = base, i = 2; while ((b.nets || []).some(x => x.name === n)) n = `${base} ${i++}`; return n; }
-S.buildings = S.buildings || [];
-if (S.site && !S.buildings.length && (S.site.bld || (S.site.ips || []).length || S.site.name)) {
-  const o = S.site.bld || {};
-  S.buildings.push({id: newId(), name: S.site.name || 'Bâtiment', lat: o.lat ?? null, lng: o.lng ?? null, radius: o.radius || 30,
-    nets: (S.site.ips || []).map(x => (typeof x === 'string' ? {ip: x, name: ''} : x))});
-}
-delete S.site; delete S.method;
-S.buildings.forEach(b => { b.nets = b.nets || []; b.nets.forEach(n => { if (!n.name) n.name = defaultNetName(b); }); });
-let editPt = null, editNet = null, draft = null, delBld = null, confirmGo = null, confirmGoTimer = null;
-/* Journal des entrées et sorties : {at, ev: 'in'|'out', name, kind, bid, bname, via}. Reprise du registre existant. */
-if (!Array.isArray(S.log)) {
-  S.log = [];
-  (S.visits || []).forEach(v => {
-    const name = [v.prenom, v.nom].filter(Boolean).join(' ');
-    S.log.push({at: v.inAt, ev: 'in', name, kind: v.type, bid: v.bid || null, via: v.via});
-    if (v.outAt) S.log.push({at: v.outAt, ev: 'out', name, kind: v.type, bid: v.bid || null, via: v.auto ? 'clôture automatique' : 'départ'});
-  });
-  S.log.sort((a, b) => b.at - a.at);
-}
-function logEv(ev, name, kind, bid, via, at = Date.now()) {
-  S.log.unshift({at, ev, name: name || 'Inconnu', kind: kind || 'employe', bid: bid || null, bname: S.buildings.find(b => b.id === bid)?.name || '', via});
-  S.log.sort((a, b) => b.at - a.at);
-  S.log = S.log.filter(x => x.at > Date.now() - 30 * 86400000).slice(0, 500);
-}
-let autoCand = null;   // détection automatique : changement candidat, confirmé après 20 s de mesures concordantes
-delete S.autoLogged;
-// Points de rassemblement retirés de cette version : « en sécurité » se fait par confirmation.
-S.points = [];
-// Détection automatique : Wi-Fi et GPS activés séparément (reprise de l'ancien réglage commun)
-if (S.useWifi === undefined) S.useWifi = S.autoDetect !== false;
-if (S.useGps === undefined) S.useGps = S.autoDetect !== false;
-delete S.autoDetect;
-const autoOn = () => S.useWifi || S.useGps;
-// La liste « autres personnes » a été retirée avec l'ancien onglet Réglages
-S.people = [];
-/* Statut de présence durable : {state: 'in'|'out', bid, at, via, auto, seen}.
-   Il ne change que sur un événement : déclaration, détection d'entrée, sortie de la zone GPS, Wi-Fi perdu 5 min.
-   Couper le Wi-Fi ou le GPS ne le modifie pas. seen : la détection a vu la personne dans ce bâtiment. */
-if (!S.status) {
-  const today0 = new Date().setHours(0, 0, 0, 0);   // (dayStart n'est pas encore défini ici)
-  const m = S.manual && S.manual.at >= today0 ? S.manual : null, a = S.autoState && S.autoState.at >= today0 ? S.autoState : null;
-  if (m) S.status = {state: m.state, bid: m.bid || null, at: m.at, via: 'déclaration', auto: false, seen: false};
-  else if (a) S.status = {state: a.key === 'out' ? 'out' : 'in', bid: a.key === 'out' ? null : a.key.slice(3), at: a.at, via: 'détection', auto: true, seen: a.key !== 'out'};
-}
-delete S.manual; delete S.autoState;
-S.status = S.status || null;
-S.wifiSeen = S.wifiSeen || null;       // dernière fois où le Wi-Fi d'un bâtiment a été vu : {bid, at}
-let candIn = null;                     // entrée détectée, confirmée après 10 s
-S.guestWifi = S.guestWifi || {ssid: '', pass: '', sec: 'WPA', share: false};
-S.guest = S.guest || null;                   // mode visiteur ouvert par QR code
-S.employees = S.employees || [];             // annuaire des hôtes possibles : {id, name, tel}
-/** Hôtes possibles : moi (profil employé) puis les collègues de l'annuaire. */
-function hostList() {
-  const me = S.profile && S.profile.type !== 'visiteur' ? [{id: 'me', name: [S.profile.prenom, S.profile.nom].filter(Boolean).join(' ') || 'Moi', tel: S.profile.tel || '', me: true}] : [];
-  return [...me, ...S.employees];
-}
-let visShown = null;
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
-const ME = 'me';
-const fullName = v => [v.prenom, v.nom].filter(Boolean).join(' ');
-const dayStart = (t = Date.now()) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
-/** Registre : une présence non clôturée la veille est fermée à minuit ; rien n'est gardé plus de 30 jours. */
-function tidyVisits() {
-  const today = dayStart();
-  S.visits.forEach(v => { if (!v.outAt && v.inAt < today) { v.outAt = dayStart(v.inAt) + 86400000 - 1; v.auto = true; } });
-  S.visits = S.visits.filter(v => v.inAt > Date.now() - 30 * 86400000);
-}
-const myVisit = () => S.visits.find(v => v.who === 'me' && !v.outAt);
-const visitorsIn = () => S.visits.filter(v => v.who === 'visitor' && !v.outAt);
-const roster = () => [{id: ME, name: S.me || 'Moi'}, ...S.people,
-  ...visitorsIn().map(v => ({id: v.id, name: fullName(v), visitor: true, tel: v.tel, societe: v.societe}))];
-const statusOf = id => S.checks[id]?.status || 'attente';
-const ptName = id => S.points.find(p => p.id === id)?.name || '';
-let net = {ip: null, at: 0, err: null, busy: false}, netTimer = null;
-let pos = null, watchId = null, confirmEnd = false, wakeLock = null, audio = null, ticker = null;
-
+const hm = t => (t ? new Date(t).toLocaleTimeString('fr-BE', {hour: '2-digit', minute: '2-digit'}) : '');
+const dayStart = (t = Date.now()) => new Date(t).setHours(0, 0, 0, 0);
+const when = t => (t >= dayStart() ? hm(t) : new Date(t).toLocaleDateString('fr-BE', {day: 'numeric', month: 'short'}) + ' ' + hm(t));
+const telHref = t => String(t || '').replace(/[^0-9+]/g, '');
+const telBtn = t => (telHref(t) ? `<a class="tel" href="tel:${esc(telHref(t))}">${esc(t)}</a>` : '');
+const telOk = t => /^[+0-9 ()./-]{6,20}$/.test(String(t || '').trim());
+const b64e = o => { let b = ''; new TextEncoder().encode(JSON.stringify(o)).forEach(c => { b += String.fromCharCode(c); }); return btoa(b).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const b64d = t => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))));
 let warnTimer = null;
-/** Message en bas de l'écran, visible où que l'on soit dans la page ; disparaît seul. */
 function warn(t) {
   clearTimeout(warnTimer); $('#warn').hidden = !t; $('#warn').textContent = t || '';
   if (t) warnTimer = setTimeout(() => { $('#warn').hidden = true; }, Math.min(12000, 4000 + t.length * 60));
 }
+const load = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
+const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 
-/* ---------- GPS ---------- */
+/* =====================================================================
+   Configuration : lien d'invitation #k=… (adresse Supabase, clé publique, code secret)
+   Le lien reste dans l'adresse pour que « Ajouter à l'écran d'accueil » le conserve.
+   ===================================================================== */
+const CFG_KEY = 'evac-cfg-v1', LOC_KEY = 'evac-local-v1';
+let CFG = load(CFG_KEY);
+let L = load(LOC_KEY) || {useWifi: true, useGps: true};
+const saveL = () => store(LOC_KEY, L);
+function readLink() {
+  if (!location.hash.startsWith('#k=')) return;
+  try {
+    const o = b64d(location.hash.slice(3));
+    if (o.u && o.a && o.s) {
+      if (CFG?.s !== o.s) L = {useWifi: true, useGps: true};
+      CFG = {u: o.u.replace(/\/+$/, ''), a: o.a, s: o.s}; store(CFG_KEY, CFG); saveL();
+    }
+  } catch (e) { warn('Lien d\'invitation illisible.'); }
+}
+const staffLink = () => new URL('index.html', location.href).href.split('#')[0] + '#k=' + b64e({u: CFG.u, a: CFG.a, s: CFG.s});
+const visitorAppLink = extra => new URL('visiteur.html', location.href).href.split('#')[0] + '#k=' + b64e({u: CFG.u, a: CFG.a, v: D.site.visitor_secret, ...(extra || {})});
+
+/* =====================================================================
+   Accès à Supabase : uniquement des fonctions de la base (RPC), qui vérifient le code secret.
+   ===================================================================== */
+const hdr = a => ({'Content-Type': 'application/json', apikey: a, ...(String(a).startsWith('eyJ') ? {Authorization: 'Bearer ' + a} : {})});
+const ERR = {code_invalide: 'Code d\'accès invalide : demandez un nouveau lien d\'invitation.', site_existe: 'Un site existe déjà dans cette base : choisissez « Rejoindre avec un code ».',
+  nom_requis: 'Le nom est obligatoire.', introuvable: 'Élément introuvable (supprimé par un collègue ?).', abonnement_invalide: 'Abonnement aux notifications refusé.'};
+async function rpcAt(base, key, fn, args) {
+  let r;
+  try { r = await fetch(`${base}/rest/v1/rpc/${fn}`, {method: 'POST', headers: hdr(key), body: JSON.stringify(args || {})}); }
+  catch (e) { throw new Error('Pas de connexion au serveur.'); }
+  const t = await r.text(); let j = null; try { j = t ? JSON.parse(t) : null; } catch (e) {}
+  if (!r.ok) { const m = j?.message || t || `Erreur ${r.status}`; throw new Error(ERR[m] || (r.status === 404 ? 'Base non installée : exécutez le script SQL du guide.' : m)); }
+  return j;
+}
+const rpc = (fn, args) => rpcAt(CFG.u, CFG.a, fn, {p_secret: CFG.s, ...args});
+async function pushFn(body) {
+  try {
+    const r = await fetch(`${CFG.u}/functions/v1/send-alert`, {method: 'POST', headers: hdr(CFG.a), body: JSON.stringify({secret: CFG.s, ...body})});
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || j.error) throw new Error(j.error || `Erreur ${r.status}`);
+    return j;
+  } catch (e) { throw new Error('Notifications : ' + (e.message === 'Failed to fetch' ? 'fonction « send-alert » introuvable (voir le guide).' : e.message)); }
+}
+
+/* =====================================================================
+   État partagé (serveur) et local (ce téléphone)
+   ===================================================================== */
+let D = null, skew = 0, syncing = false, lastOk = 0, netErr = '';
+const sNow = () => Date.now() + skew;
+const meEmp = () => D?.employees.find(e => e.id === L.me);
+async function sync() {
+  if (!CFG || syncing) return; syncing = true;
+  try {
+    D = await rpc('staff_state'); skew = D.now - Date.now(); lastOk = Date.now(); netErr = '';
+    afterSync();
+  } catch (e) {
+    netErr = e.message;
+    if (/Code d'accès invalide/.test(e.message)) { warn(e.message); }
+  }
+  syncing = false; renderNet();
+}
+async function act(fn, args, okMsg) {
+  try { const r = await rpc(fn, args); if (okMsg) warn(okMsg); await sync(); return r; }
+  catch (e) { warn(e.message); throw e; }
+}
+function renderNet() {
+  const n = $('#net');
+  if (!CFG) { n.textContent = ''; return; }
+  const age = Math.round((Date.now() - lastOk) / 1000);
+  n.className = netErr ? 'off' : '';
+  n.textContent = netErr ? `Hors ligne : ${netErr}` : lastOk ? `Synchronisé il y a ${age} s` : 'Connexion…';
+}
+
+/* =====================================================================
+   Écrans
+   ===================================================================== */
+let tab = 'moi';
+function goTab(t) {
+  tab = t;
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('cur', x.dataset.t === t));
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('cur', v.id === 'v-' + t));
+  scrollTo(0, 0);
+}
+function route() {
+  const onboard = !CFG || !D || !meEmp();
+  document.body.classList.toggle('onboard', onboard);
+  if (!CFG) return goTab('setup');
+  if (!D) return;
+  if (!meEmp()) { renderWho(); return goTab('who'); }
+  if (['setup', 'who'].includes(tab)) goTab('moi');
+}
+
+/* ---------- Installation ---------- */
+let joinMode = false;
+function setJoin(j) { joinMode = j; $('#stNew').classList.toggle('cur', !j); $('#stJoin').classList.toggle('cur', j); $('#suNameL').hidden = j; $('#suCodeL').hidden = !j; $('#suCode').required = j; }
+$('#fSetup').addEventListener('submit', async e => {
+  e.preventDefault();
+  const u = $('#suUrl').value.trim().replace(/\/+$/, ''), a = $('#suKey').value.trim();
+  if (!/^https?:\/\//.test(u)) return warn('L\'adresse doit commencer par https://');
+  try {
+    let s;
+    if (joinMode) { s = $('#suCode').value.trim(); await rpcAt(u, a, 'staff_state', {p_secret: s}); }
+    else s = (await rpcAt(u, a, 'create_site', {p_name: $('#suName').value.trim()})).secret;
+    CFG = {u, a, s}; store(CFG_KEY, CFG); L = {useWifi: true, useGps: true}; saveL();
+    history.replaceState(null, '', staffLink().replace(/^.*?#/, '#'));
+    await sync(); warn(joinMode ? 'Site rejoint.' : 'Site créé. Ajoutez-vous maintenant.');
+  } catch (err) { warn(err.message); }
+});
+
+/* ---------- Qui êtes-vous ? ---------- */
+function renderWho() {
+  $('#whoTitle').textContent = `Qui êtes-vous ? · ${D.site.name}`;
+  $('#whoList').innerHTML = D.employees.length ? D.employees.map(e => `<button data-iam="${esc(e.id)}">${esc(e.name)}</button>`).join('') : '<p class="muted small">Personne n\'est encore inscrit.</p>';
+}
+$('#fWho').addEventListener('submit', async e => {
+  e.preventDefault();
+  const name = `${$('#whoP').value.trim()} ${$('#whoN').value.trim()}`.trim(), tel = $('#whoT').value.trim();
+  if (!telOk(tel)) return warn('Numéro de téléphone invalide.');
+  try { L.me = await rpc('staff_employee_save', {p_id: null, p_name: name, p_tel: tel}); saveL(); e.target.reset(); await sync(); warn(`Bienvenue ${name.split(' ')[0]} !`); }
+  catch (err) { warn(err.message); }
+});
+
+/* =====================================================================
+   Détection de présence : Wi-Fi des bâtiments (adresse publique) et/ou GPS (rayon)
+   ===================================================================== */
+let net = {ip: null, at: 0, err: null, type: null, busy: false}, pos = null, watchId = null, netTimer = null, candIn = null, sending = false;
+const B = () => D?.buildings || [];
+const hasLoc = b => Number.isFinite(b.lat) && Number.isFinite(b.lng);
+const anyNets = () => B().some(b => (b.nets || []).length);
+const anyLoc = () => B().some(hasLoc);
+const autoOn = () => L.useWifi || L.useGps;
+const netOf = ip => { for (const b of B()) { const n = (b.nets || []).find(x => x.ip === ip); if (n) return {b, n}; } return null; };
 function dist(a, b, c, d) {
   const R = 6371000, r = x => x * Math.PI / 180, dLat = r(c - a), dLng = r(d - b);
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(r(a)) * Math.cos(r(c)) * Math.sin(dLng / 2) ** 2;
   return 2 * R * Math.asin(Math.sqrt(h));
 }
-function nearest(p) {
-  let best = null;
-  for (const pt of S.points) {
-    const d = dist(p.lat, p.lng, pt.lat, pt.lng);
-    if (!best || d - pt.radius < best.d - best.pt.radius) best = {pt, d};
-  }
-  return best && {...best, inside: best.d <= best.pt.radius + Math.min(p.acc || 0, 50)};
-}
-const gpsErr = e => (e.code === 1 ? 'Localisation refusée : autorisez-la pour ce site dans les réglages du navigateur.' : e.code === 3 ? 'Délai dépassé : placez-vous à découvert.' : 'Position introuvable.');
-function startWatch() {
-  if (watchId !== null) return;
-  if (!navigator.geolocation) return warn('Ce navigateur ne donne pas accès au GPS.');
-  if (!isSecureContext) return warn('Le GPS demande une page en HTTPS : ouvrez ce fichier depuis son adresse en ligne.');
-  watchId = navigator.geolocation.watchPosition(g => {
-    pos = {lat: g.coords.latitude, lng: g.coords.longitude, acc: g.coords.accuracy, at: Date.now(), ts: g.timestamp};
-    warn('');
-    const n = nearest(pos);
-    // une position mesurée avant le déclenchement (cache) ne compte pas ; jamais « en sécurité » si encore détecté dans le bâtiment
-    if (S.alert && g.timestamp >= S.alert.startedAt && n?.inside && presence().inside !== true && !['safe', 'absent'].includes(statusOf(ME))) mark(ME, 'safe', {point: n.pt.id, dist: Math.round(n.d), auto: true});
-    onPresence();
-    renderGps();
-  }, e => { warn(gpsErr(e)); renderGps(); }, {enableHighAccuracy: true, maximumAge: 0, timeout: 30000});
-}
-function stopWatch() { if (watchId !== null) { navigator.geolocation.clearWatch(watchId); watchId = null; } }
-
-/* ---------- Présence dans les bâtiments : Wi-Fi OU rayon autour de la localisation ---------- */
-const hasLoc = b => Number.isFinite(b.lat) && Number.isFinite(b.lng);
-const anyNets = () => S.buildings.some(b => b.nets.length);
-const anyLoc = () => S.buildings.some(hasLoc);
-const netOf = ip => { for (const b of S.buildings) { const n = b.nets.find(x => x.ip === ip); if (n) return {b, n}; } return null; };
 async function checkNet() {
-  if (net.busy) return; net.busy = true; renderPresence();
-  const type = navigator.connection?.type; // « wifi » / « cellular », Android seulement
+  if (net.busy) return; net.busy = true;
+  const type = navigator.connection?.type || null;
   let ip = null, err = null;
-  if (!navigator.onLine) err = 'Pas de connexion internet';
-  else {
-    for (const u of ['https://api.ipify.org?format=json', 'https://api4.ipify.org?format=json']) {
-      try { const r = await fetch(u, {cache: 'no-store', signal: AbortSignal.timeout(6000)}); ip = (await r.json()).ip; if (ip) break; } catch (e) { err = 'Adresse réseau introuvable'; }
-    }
-    if (ip) err = null;
+  if (!navigator.onLine) err = 'pas de connexion internet';
+  else for (const u of ['https://api.ipify.org?format=json', 'https://api4.ipify.org?format=json']) {
+    try { const r = await fetch(u, {cache: 'no-store', signal: AbortSignal.timeout(6000)}); ip = (await r.json()).ip; if (ip) { err = null; break; } } catch (e) { err = 'adresse réseau introuvable'; }
   }
   net = {ip, at: Date.now(), err, type, busy: false};
-  onPresence();
   if (draft) renderDraftNets();
+  onMeasure();
 }
-/** inside : true / false, ou null sans bâtiment ni mesure. building : bâtiment où la personne est détectée. */
+function startWatch() {
+  if (watchId !== null || !navigator.geolocation || !isSecureContext) return;
+  watchId = navigator.geolocation.watchPosition(g => {
+    pos = {lat: g.coords.latitude, lng: g.coords.longitude, acc: g.coords.accuracy, at: Date.now()}; onMeasure();
+  }, e => { if (e.code === 1) warn('Localisation refusée : autorisez-la pour ce site dans les réglages du navigateur.'); }, {enableHighAccuracy: true, maximumAge: 5000, timeout: 30000});
+}
+function stopWatch() { if (watchId !== null) { navigator.geolocation.clearWatch(watchId); watchId = null; } pos = null; }
+function sensors() {
+  clearInterval(netTimer);
+  if (L.useWifi && anyNets()) { if (!net.at) checkNet(); netTimer = setInterval(() => { if (!document.hidden) checkNet(); }, 15000); }
+  if ((L.useGps && anyLoc()) || alertActive()) startWatch(); else stopWatch();
+}
+/** {inside, building, via[], wifi, gps, near, d} ; inside = null sans mesure. */
 function presence() {
   const r = {inside: null, building: null, via: [], wifi: null, gps: null, near: null, d: null};
-  if (!S.buildings.length || !autoOn()) return r;
+  if (!B().length || !autoOn()) return r;
   let measured = false;
-  if (S.useWifi && anyNets() && net.at && (net.ip || net.type === 'cellular')) {
+  if (L.useWifi && anyNets() && net.at && (net.ip || net.type === 'cellular')) {
     measured = true;
     const hit = net.type !== 'cellular' && net.ip ? netOf(net.ip) : null;
     r.wifi = !!hit;
     if (hit) { r.building = hit.b; r.via.push(`Wi-Fi « ${hit.n.name} »`); }
   }
-  if (S.useGps && anyLoc() && pos) {
+  if (L.useGps && anyLoc() && pos) {
     measured = true;
     let best = null;
-    for (const b of S.buildings.filter(hasLoc)) { const d = dist(pos.lat, pos.lng, b.lat, b.lng); if (!best || d - b.radius < best.d - best.b.radius) best = {b, d}; }
+    for (const b of B().filter(hasLoc)) { const d = dist(pos.lat, pos.lng, b.lat, b.lng); if (!best || d - b.radius < best.d - best.b.radius) best = {b, d}; }
     r.near = best.b; r.d = best.d;
     r.gps = best.d <= best.b.radius + Math.min(pos.acc || 0, 30);
-    if (r.gps) { r.building = r.building || best.b; r.via.push(`à ${Math.round(best.d)} m du centre`); }
+    if (r.gps) { r.building = r.building || best.b; r.via.push(`GPS à ${Math.round(best.d)} m`); }
   }
   if (measured) r.inside = !!(r.wifi || r.gps);
   return r;
 }
-function onPresence() {
-  if (S.alert) {
-    const p = presence(), s = statusOf(ME);
-    // « dans le bâtiment » est l'hypothèse prudente : une mesure reçue depuis le déclenchement suffit
-    const freshGps = p.gps && pos?.at >= S.alert.startedAt, freshWifi = p.wifi && net.at >= S.alert.startedAt;
-    if ((freshGps || freshWifi) && !['dedans', 'help', 'absent'].includes(s)) mark(ME, 'dedans', {via: `${p.building.name} · ${p.via.join(', ')}`});
-    else if (p.inside === false && s === 'dedans') mark(ME, 'sorti');
-  }
-  autoStatus();
-  renderPresence();
+const myStatus = () => D?.presence.find(p => p.employee_id === L.me) || null;
+async function setStatus(state, bid, via, auto, at) {
+  if (sending) return; sending = true;
+  try {
+    await rpc('staff_presence', {p_employee: L.me, p_state: state, p_building: bid || null, p_via: via, p_auto: !!auto, p_at: at || null});
+    if (state === 'in' && auto) L.seen = {bid, at: Date.now()}; saveL();
+    await sync();
+  } catch (e) { warn(e.message); }
+  sending = false;
 }
-function netLoop() {
-  clearInterval(netTimer);
-  if ((anyNets() && S.useWifi && !S.guestView) || (S.guestView && S.guest?.auto && S.guest.b?.w?.length)) { checkNet(); netTimer = setInterval(() => { if (!document.hidden) checkNet(); }, 15000); }
-}
-addEventListener('online', () => S.useWifi && anyNets() && checkNet());
-addEventListener('offline', () => S.useWifi && anyNets() && checkNet());
-navigator.connection?.addEventListener?.('change', () => S.useWifi && anyNets() && setTimeout(checkNet, 1500));
-/** Le GPS est lu tant que l'app est ouverte si la détection GPS est activée (et toujours pendant une alerte). */
-function syncGps() { if (S.useGps && anyLoc()) startWatch(); else if (!S.alert && !S.countdown) { stopWatch(); pos = null; } }
-
-/** Présence de ce téléphone : le statut durable (voir S.status). */
-function myPresence() {
-  const p = presence(), st = S.status;
-  if (!st) return {in: null, p};
-  return {in: st.state === 'in', auto: !!st.auto, manual: !st.auto, building: S.buildings.find(b => b.id === st.bid) || null, at: st.at, via: st.via, p};
-}
-/** Change le statut, l'inscrit au journal et tient le registre à jour. */
-function setStatus(state, bid, via, auto, at = Date.now()) {
-  const prev = S.status, type = S.profile?.type || 'employe', name = S.me || 'Moi';
-  bid = bid || (state === 'out' ? prev?.bid : null) || null;
-  if (state === 'in' && prev?.state === 'in' && prev.bid && prev.bid !== bid) logEv('out', name, type, prev.bid, via, at);
-  if (!prev || prev.state !== state || (state === 'in' && prev.bid !== bid)) logEv(state, name, type, bid, via, at);
-  S.status = {state, bid, at, via, auto: !!auto, seen: !!auto && state === 'in'};
-  if (state === 'in') { if (S.profile) checkInMe(via); }
-  else { const v = myVisit(); if (v) v.outAt = at; }
-  save(); render();
-}
-function setManual(state, bid, via = 'déclaration') { setStatus(state, bid === '-' ? null : bid, via, false); }
-/** Ce que la détection a mesuré, pour le journal. */
-function srcText(p) {
-  const src = [];
-  if (p.wifi !== null) src.push(p.wifi ? `Wi-Fi « ${p.via.find(v => v.startsWith('Wi-Fi'))?.slice(8, -2) || ''} »` : 'Wi-Fi : autre réseau');
-  if (p.gps !== null) src.push(p.gps ? `GPS à ${Math.round(p.d)} m` : `GPS à ${Math.round(p.d)} m du bâtiment`);
-  return src.join(' · ');
-}
-/** Détection automatique → statut :
- *  - entrée : Wi-Fi d'un bâtiment ou zone GPS, confirmée après 10 s ;
- *  - sortie immédiate dès que le GPS place la personne hors de la zone (marge de 15 m pour l'imprécision) ;
- *  - sortie quand le Wi-Fi du bâtiment n'est plus vu depuis 5 minutes ;
- *  - les sorties automatiques ne s'appliquent qu'après une détection dans ce bâtiment (une déclaration manuelle n'est pas contredite par un GPS imprécis). */
+/** Détection → statut : entrée confirmée en 10 s ; sortie immédiate hors de la zone GPS (marge 15 m) ;
+ *  sortie après 5 min sans le Wi-Fi du bâtiment ; jamais de sortie automatique sans détection préalable dans ce bâtiment. */
 function autoStatus() {
-  if (S.guestView || !autoOn() || !S.buildings.length) { candIn = null; return; }
-  const p = presence(), st = S.status, now = Date.now();
-  if (p.wifi === true && net.ip) { const hit = netOf(net.ip); if (hit) S.wifiSeen = {bid: hit.b.id, at: net.at}; }
+  if (!D || !meEmp() || !autoOn() || !B().length || sending) { candIn = null; return; }
+  const p = presence(), st = myStatus(), now = Date.now();
+  if (p.wifi === true && net.ip) { const hit = netOf(net.ip); if (hit) { L.wifiSeen = {bid: hit.b.id, at: net.at}; saveL(); } }
   if (p.inside === true) {
     const bid = p.building.id;
-    if (st?.state === 'in' && st.bid === bid) { candIn = null; if (!st.seen) { st.seen = true; save(); } return; }
+    if (st?.state === 'in' && st.building_id === bid) { candIn = null; if (L.seen?.bid !== bid) { L.seen = {bid, at: now}; saveL(); } return; }
     if (!candIn || candIn.bid !== bid) { candIn = {bid, since: now}; return; }
     if (now - candIn.since < 10000) return;
     const at = candIn.since; candIn = null;
-    return setStatus('in', bid, 'détection ' + srcText(p), true, at);
+    return setStatus('in', bid, 'détection ' + p.via.join(' · '), true, at);
   }
   candIn = null;
-  if (st?.state !== 'in' || !st.seen || p.wifi === true) return;
-  const b = S.buildings.find(x => x.id === st.bid);
-  if (!b) return;
-  if (S.useGps && hasLoc(b) && pos) {
+  if (st?.state !== 'in' || p.wifi === true) return;
+  const seen = st.auto || (L.seen && L.seen.bid === st.building_id);
+  const b = B().find(x => x.id === st.building_id);
+  if (!seen || !b) return;
+  if (L.useGps && hasLoc(b) && pos) {
     const d = dist(pos.lat, pos.lng, b.lat, b.lng);
     if (d > b.radius + Math.min(pos.acc || 0, 30) + 15) return setStatus('out', b.id, `détection GPS à ${Math.round(d)} m du bâtiment`, true);
   }
   const wifiMeasured = net.at && (net.ip || net.type === 'cellular' || !navigator.onLine);
-  if (S.useWifi && b.nets.length && wifiMeasured && !(S.useGps && p.gps)) {
-    const seen = S.wifiSeen && S.wifiSeen.bid === b.id ? S.wifiSeen.at : st.at;
-    if (now - seen >= 300000) return setStatus('out', b.id, `Wi-Fi du bâtiment perdu depuis ${hm(seen).slice(0, 5)}`, true);
+  if (L.useWifi && (b.nets || []).length && wifiMeasured && !(L.useGps && p.gps)) {
+    const ws = L.wifiSeen && L.wifiSeen.bid === b.id ? L.wifiSeen.at : st.at;
+    if (now - ws >= 300000) return setStatus('out', b.id, `Wi-Fi du bâtiment perdu depuis ${hm(ws)}`, true);
   }
 }
+function onMeasure() { autoStatus(); alertDetection(); if (tab === 'moi') renderSite(); if (tab === 'bat') renderBuildings(); }
 
-/* ---------- QR code « présence dans le bâtiment » ---------- */
-let presMode = null, presMsg = '', scanStream = null;
-const presenceUrl = () => location.origin + location.pathname + '#presence';
-function qrSvg(text) {
-  const q = QR.make(text, text.length > 200 ? 'L' : 'M'), n = q.getModuleCount(), m = 4;
-  let d = '';
-  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c + m} ${r + m}h1v1h-1z`;
-  return `<svg viewBox="0 0 ${n + 2 * m} ${n + 2 * m}" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges" role="img" aria-label="QR code présence"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
-}
-function checkInMe(via) {
-  if (!S.profile) return;
-  if (!myVisit()) S.visits.unshift({id: uid(), who: 'me', ...S.profile, inAt: Date.now(), via});
-  S.me = fullName(S.profile); save();
-}
-/** Arrivée par le QR code (lien …#presence) ou par le scanner intégré. */
-/** Lien du QR code « présence » (#presence) : inscrit l'employé dont le profil est enregistré. */
-function handlePresence() {
-  if (location.hash === '#presence') history.replaceState(null, '', location.pathname + location.search);
-  tidyVisits();
-  if (S.profile?.type === 'employe') {
-    const already = S.status?.state === 'in';
-    setManual('in', S.buildings[0]?.id, 'QR code');
-    goTab('moi'); navigator.vibrate?.(150);
-    warn(already ? 'Vous étiez déjà indiqué présent.' : `Bienvenue ${S.profile.prenom}, votre présence est enregistrée.`);
-  } else { goTab('reg'); warn('Enregistrez d\'abord votre profil d\'employé : les prochains scans vous inscriront automatiquement.'); }
-}
-function personForm(kind, v = {}) {
-  const vis = kind !== 'emp';
-  return `<form id="fPres" data-kind="${kind}" class="grid2">
-    <label>Prénom<input id="vPrenom" required autocomplete="${kind === 'kiosk' ? 'off' : 'given-name'}" value="${esc(v.prenom || '')}"></label>
-    <label>Nom<input id="vNom" required autocomplete="${kind === 'kiosk' ? 'off' : 'family-name'}" value="${esc(v.nom || '')}"></label>
-    <label>Téléphone<input id="vTel" type="tel" inputmode="tel" required autocomplete="${kind === 'kiosk' ? 'off' : 'tel'}" value="${esc(v.tel || '')}"></label>
-    <label>Société<input id="vSoc" ${vis ? 'required' : ''} autocomplete="${kind === 'kiosk' ? 'off' : 'organization'}" value="${esc(v.societe || '')}"></label>
-    ${vis ? `<label>Personne visitée<input id="vHost" autocomplete="off" placeholder="optionnel" value=""></label>` : ''}
-    <button class="safe">${kind === 'emp' ? 'Enregistrer et signaler ma présence' : 'Enregistrer mon arrivée'}</button>
-  </form>`;
-}
-function renderPres() {
-  tidyVisits();
-  const box = $('#presBox'), mv = myVisit();
-  if (!box) return;
-  if (presMode === 'choose') {
-    box.innerHTML = `<h2>Présence dans le bâtiment</h2><p>Première visite avec ce téléphone. Qui êtes-vous ?</p>
-      <button id="pChoEmp" class="big go">Je suis employé</button><button id="pChoVis" class="big safe">Je suis visiteur ou sous-traitant</button>`;
-  } else if (presMode === 'emp') {
-    box.innerHTML = `<h2>Employé</h2><p class="small muted">Vos coordonnées sont gardées sur ce téléphone : les prochains scans vous inscriront automatiquement.</p>${personForm('emp', S.profile || {})}`;
-  } else if (presMode === 'vis' || presMode === 'kiosk') {
-    const pre = presMode === 'vis' && S.profile?.type === 'visiteur' ? S.profile : {};
-    box.innerHTML = `<h2>${presMode === 'kiosk' ? 'Enregistrer un visiteur' : 'Visiteur ou sous-traitant'}</h2>
-      <p class="small muted">${presMode === 'kiosk' ? 'Le visiteur est ajouté au registre et à l\'appel en cas d\'évacuation.' : 'Ces informations servent uniquement à vous retrouver en cas d\'évacuation.'}${pre.nom ? ' Vérifiez vos coordonnées puis confirmez.' : ''}</p>
-      ${personForm(presMode === 'kiosk' ? 'kiosk' : 'vis', pre)}
-      ${presMode === 'vis' ? '<label class="chk"><input type="checkbox" id="vKeep" checked> Retenir mes coordonnées sur ce téléphone</label>' : ''}
-      <button id="pCancel">Annuler</button>`;
-  } else {
-    box.innerHTML = `<h2>Présence dans le bâtiment</h2>${presMsg ? `<p class="ok">${presMsg}</p>` : ''}
-      ${mv ? `<p><span class="dot s"></span> <b>${esc(fullName(mv))}</b> présent depuis ${hm(mv.inAt)} (${esc(mv.via)})</p><button id="pOut" class="big">Je quitte le bâtiment</button>`
-        : `<p class="muted">${S.profile ? esc(fullName(S.profile)) + ' : pas signalé présent.' : 'Aucun profil sur ce téléphone.'}</p>
-           <p class="small muted">Scannez le QR code à l'entrée avec l'appareil photo${'BarcodeDetector' in window ? ', ou avec le scanner ci-dessous' : ''}.</p>`}
-      <button id="showBtn" class="big go">Montrer le QR code à quelqu'un</button>
-      <div class="acts">${'BarcodeDetector' in window ? '<button id="scanBtn">Scanner le QR code</button>' : ''}${!mv ? '<button id="pManual">Signaler ma présence sans QR</button>' : ''}</div>`;
-  }
-}
-function renderQr() {
-  const url = presenceUrl();
-  if (!/^https:|^http:\/\/localhost[:/]/.test(url)) { $('#qrBox').innerHTML = '<p class="small">Ouvrez l\'app depuis son adresse en ligne (https://…) pour générer le QR code : il contient cette adresse.</p>'; return; }
-  const svg = qrSvg(url);
-  $('#qrBox').innerHTML = `<div class="qr">${svg}<b>Présence dans le bâtiment</b><span class="small" style="overflow-wrap:anywhere">${esc(url)}</span></div>
-    <div class="acts"><button id="qrShow" class="go">Afficher en plein écran</button><button id="qrPrint">Imprimer l'affiche</button><button id="qrCopy">Copier le lien</button><button id="qrTest">Simuler un scan</button></div>`;
-  $('#posterQr').innerHTML = svg;
-}
-async function startScan() {
-  const ov = $('#scan'), v = $('#scanVideo');
-  try {
-    scanStream = await navigator.mediaDevices.getUserMedia({video: {facingMode: 'environment'}, audio: false});
-    ov.hidden = false; v.srcObject = scanStream; await v.play();
-    const det = new BarcodeDetector({formats: ['qr_code']});
-    const loop = async () => {
-      if (ov.hidden) return;
-      try { const r = await det.detect(v); if (r.some(x => /#presence\b/.test(x.rawValue))) { stopScan(); return handlePresence(); } } catch (e) {}
-      setTimeout(loop, 250);
-    };
-    loop();
-  } catch (e) { stopScan(); warn('Caméra indisponible : utilisez l\'appareil photo du téléphone pour scanner le QR code.'); }
-}
-/** Affiche le QR code en plein écran pour qu'une autre personne le scanne avec son téléphone. */
-const canShare = () => /^https:|^http:\/\/localhost[:/]/.test(location.href);
-function showQr() {
-  if (!canShare()) return warn('Ouvrez l\'app depuis son adresse en ligne (https://…) pour pouvoir montrer le QR code.');
-  showCode(presenceUrl(), 'Présence dans le bâtiment', 'Scannez ce code avec l\'appareil photo de votre téléphone.<br><span class="small">Employés : inscription automatique · Visiteurs : encodez vos coordonnées</span>');
-}
-function showCode(text, title, sub) {
-  $('#showTitle').textContent = title; $('#showText').innerHTML = sub;
-  $('#showQr').innerHTML = qrSvg(text);
-  $('#show').hidden = false;
-  keepAwake(true);
-  try { document.documentElement.requestFullscreen?.().catch(() => {}); } catch (e) {}
-}
-function hideQr() {
-  $('#show').hidden = true;
-  if (!S.alert && !S.countdown) keepAwake(false);
-  try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {}
-}
-function stopScan() { $('#scan').hidden = true; scanStream?.getTracks().forEach(t => t.stop()); scanStream = null; }
-
-/* ---------- Visiteurs : QR code personnel (données du visiteur, bâtiment, Wi-Fi facultatif) ---------- */
-const b64e = o => { let bin = ''; new TextEncoder().encode(JSON.stringify(o)).forEach(c => { bin += String.fromCharCode(c); }); return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
-const b64d = t => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))));
-const wEsc = v => String(v).replace(/([\\;,:"])/g, '\\$1');
-/** Format standard reconnu par l'appareil photo d'Android et d'iPhone : propose de rejoindre le réseau. */
-const wifiText = w => `WIFI:T:${w.sec === 'nopass' ? 'nopass' : 'WPA'};S:${wEsc(w.ssid)};${w.sec === 'nopass' ? '' : 'P:' + wEsc(w.pass) + ';'};`;
-function visitorPayload(v) {
-  const b = S.buildings.find(x => x.id === v.bid);
-  const o = {v: 1, i: v.id, p: v.prenom, n: v.nom, t: v.tel, s: v.societe, a: v.inAt};
-  if (v.host) o.h = v.host;
-  if (v.hostTel) o.ht = v.hostTel;
-  if (b) o.b = {n: b.name, r: b.radius, w: b.nets.map(x => x.ip), ...(hasLoc(b) ? {la: +b.lat.toFixed(6), lo: +b.lng.toFixed(6)} : {})};
-  if (v.share && S.guestWifi.ssid) o.w = {s: S.guestWifi.ssid, k: S.guestWifi.sec === 'nopass' ? '' : S.guestWifi.pass, e: S.guestWifi.sec};
-  // la liste des hôtes permet au visiteur d'en choisir un autre ; omise si le QR code deviendrait trop dense
-  const hs = hostList().slice(0, 12).map(h => [h.name, h.tel || '']);
-  if (hs.length > 1 && JSON.stringify({...o, hs}).length <= 900) o.hs = hs;
-  return o;
-}
-const visitorAppUrl = () => new URL('visiteur.html', location.href).href.split('#')[0];
-const visitorUrl = v => visitorAppUrl() + '#v=' + b64e(visitorPayload(v));
-function renderVis() {
-  const hs = $('#visHost'), hk = hs.value, hl = hostList();
-  hs.innerHTML = hl.map(h => `<option value="${esc(h.id)}">${esc(h.name)}${h.me ? ' (moi)' : ''}</option>`).join('') + '<option value="">Aucun hôte précisé</option>';
-  hs.value = hk && hl.some(h => h.id === hk) ? hk : (hl[0]?.id || '');
-  $('#empList').innerHTML = hl.length ? hl.map(h => `<div class="row"><div class="n"><b>${esc(h.name)}${h.me ? ' (moi)' : ''}</b><span class="small muted">${h.tel ? esc(h.tel) : 'pas de numéro'}${h.me ? ' · modifiable dans Profil' : ''}</span></div>${h.me ? '' : `<button type="button" data-rmemp="${esc(h.id)}">Retirer</button>`}</div>`).join('')
-    : '<p class="muted small">Enregistrez votre profil (onglet Profil) pour être l\'hôte par défaut.</p>';
-  const sel = $('#visBld'), keep = sel.value;
-  sel.innerHTML = S.buildings.map(b => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('');
-  if (keep && S.buildings.some(b => b.id === keep)) sel.value = keep;
-  $('#visBldL').hidden = S.buildings.length < 2;
-  if (!$('#fVis').contains(document.activeElement)) {
-    $('#visWifi').checked = !!S.guestWifi.share; $('#visWifiCfg').hidden = !S.guestWifi.share;
-    $('#wSsid').value = S.guestWifi.ssid || ''; $('#wPass').value = S.guestWifi.pass || ''; $('#wSec').value = S.guestWifi.sec || 'WPA';
-  }
-  const list = visitorsIn();
-  $('#visList').innerHTML = list.length ? list.map(v => `<div class="row"><span class="dot s"></span><div class="n"><b>${esc(fullName(v))}</b><span class="small muted">${esc(v.societe || '')} · <a href="tel:${esc(v.tel)}">${esc(v.tel)}</a>${v.host ? ' · hôte : ' + esc(v.host) : ''}<br>arrivé à ${hm(v.inAt)}${v.share ? ' · Wi-Fi partagé' : ''}</span></div><span class="b"><button data-visqr="${esc(v.id)}">QR code</button><button data-vout="${esc(v.id)}">Départ</button></span></div>`).join('')
-    : '<p class="muted">Aucun visiteur sur site.</p>';
-  const v = visShown && S.visits.find(x => x.id === visShown), box = $('#visQr');
-  box.hidden = !v; $('#fVis').hidden = !!v;
-  if (!v) return;
-  if (!canShare()) { box.innerHTML = '<p>Ouvrez l\'app depuis son adresse en ligne (https://…) pour générer le QR code du visiteur.</p>'; return; }
-  const w = v.share && S.guestWifi.ssid ? S.guestWifi : null;
-  box.innerHTML = `<h2>QR code pour ${esc(fullName(v))}</h2>
-    ${w ? `<p class="step">1. Connexion au Wi-Fi</p><p class="small muted">Le visiteur scanne ce code avec l'appareil photo : son téléphone propose de rejoindre le réseau.</p>
-      <div class="qr">${qrSvg(wifiText(w))}<b>${esc(w.ssid)}</b>${w.sec === 'nopass' ? '<span class="small">Réseau ouvert</span>' : `<span class="small">Mot de passe : ${esc(w.pass)}</span>`}</div>
-      <div class="acts"><button data-full="wifi">Plein écran</button></div>
-      <p class="step">2. Application visiteur</p>` : ''}
-    <p class="small muted">Le visiteur scanne ce code : l'application visiteur s'ouvre sur son téléphone avec ses informations${w ? ' et l\'accès Wi-Fi' : ''}. Il y indique s'il est présent ou absent et règle sa localisation.</p>
-    <div class="qr">${qrSvg(visitorUrl(v))}<b>Application visiteur</b></div>
-    <div class="acts"><button data-full="app" class="go">Plein écran</button><button id="visDone">Nouveau visiteur</button></div>`;
-}
-
-/* Mode visiteur : ce téléphone a été ouvert par le QR code d'un visiteur. Données séparées du profil du téléphone. */
-function handleVisitorLink() {
-  const code = location.hash.slice(3);
-  history.replaceState(null, '', location.pathname + location.search);
-  let o; try { o = b64d(code); } catch (e) { return warn('QR code visiteur illisible.'); }
-  if (!o || o.v !== 1 || !o.p) return warn('QR code visiteur non reconnu.');
-  const now = Date.now();
-  S.guest = S.guest?.i === o.i ? {...S.guest, ...o} : {...o, auto: false, state: 'in', at: now, log: [{state: 'in', at: now}]};
-  S.guestView = true; save(); enterGuest();
-}
-function enterGuest() { document.body.classList.add('guestmode'); goTab('guest'); if (S.guest?.auto) guestSensors(); netLoop(); render(); }
-function exitGuest() { S.guestView = false; save(); document.body.classList.remove('guestmode'); if (!S.alert) stopWatch(); goTab('moi'); netLoop(); render(); }
-function guestSensors() { const b = S.guest?.b; if (b && Number.isFinite(b.la)) startWatch(); if (b?.w?.length) checkNet(); }
-function setGuest(state) { if (S.guest.state !== state) logEv(state, S.guest.p + ' ' + S.guest.n, 'visiteur', null, 'déclaration'); S.guest.state = state; S.guest.at = Date.now(); S.guest.log = [...(S.guest.log || []), {state, at: S.guest.at}].slice(-20); save(); render(); }
-function guestPresence() {
-  const g = S.guest, b = g?.b, r = {inside: null, via: []};
-  if (!g?.auto || !b) return r;
-  let measured = false;
-  if (b.w?.length && net.at) { measured = true; if (net.type !== 'cellular' && net.ip && b.w.includes(net.ip)) { r.wifi = true; r.via.push('Wi-Fi du site'); } }
-  if (Number.isFinite(b.la) && pos) { measured = true; const d = dist(pos.lat, pos.lng, b.la, b.lo); r.d = d; if (d <= b.r + Math.min(pos.acc || 0, 30)) { r.gps = true; r.via.push(`à ${Math.round(d)} m`); } }
-  if (measured) r.inside = !!(r.wifi || r.gps);
-  return r;
-}
-function renderGuest() {
-  const g = S.guest, box = $('#v-guest');
-  if (!S.guestView || !g) { box.innerHTML = ''; return; }
-  const gp = guestPresence();
-  // la détection automatique ne fait que confirmer une arrivée ; le départ reste déclaré par le visiteur
-  if (gp.inside && g.state !== 'in') { g.state = 'in'; g.at = Date.now(); g.log = [...(g.log || []), {state: 'in', at: g.at, auto: true}]; save(); }
-  const auto = g.auto ? `<p class="small muted">Détection : ${gp.inside === true ? 'sur site (' + esc(gp.via.join(', ')) + ')' : gp.inside === false ? 'pas sur le site' : 'en attente du Wi-Fi ou du GPS…'}</p>` : '';
-  box.innerHTML = `<div class="card"><h2>Bienvenue ${esc(g.p)}</h2>
-      <div class="kv"><span>Nom</span><b>${esc(g.p + ' ' + g.n)}</b><span>Société</span><b>${esc(g.s || '')}</b>${g.h ? `<span>Visite</span><b>${esc(g.h)}</b>` : ''}${g.b ? `<span>Lieu</span><b>${esc(g.b.n)}</b>` : ''}<span>Téléphone</span><b>${esc(g.t)}</b></div></div>
-    <div class="card"><h2>Présence sur site</h2>
-      ${g.state === 'in' ? `<p class="pres in">Sur site</p><p class="small muted">depuis ${hm(g.at)}</p>` : `<p class="pres out">Parti</p><p class="small muted">à ${hm(g.at)}</p>`}
-      ${auto}
-      <div class="choice"><button id="gIn" class="big safe ${g.state === 'in' ? 'cur' : ''}">Je suis sur site</button><button id="gOut" class="big out2 ${g.state === 'out' ? 'cur' : ''}">Je quitte le site</button></div>
-      <label class="chk"><input type="checkbox" id="gAuto" ${g.auto ? 'checked' : ''}> Détecter automatiquement ma présence (Wi-Fi / GPS)</label>
-      <p class="small muted">Facultatif : sans détection automatique, indiquez simplement votre arrivée et votre départ.</p></div>
-    ${g.w ? `<div class="card"><h2>Wi-Fi</h2><div class="kv"><span>Réseau</span><b>${esc(g.w.s)}</b>${g.w.k ? `<span>Mot de passe</span><b>${esc(g.w.k)}</b>` : '<span>Accès</span><b>réseau ouvert</b>'}</div>
-      ${g.w.k ? '<div class="acts"><button id="gCopy">Copier le mot de passe</button></div>' : ''}
-      <p class="small muted">Si le téléphone ne s'est pas connecté tout seul : Réglages → Wi-Fi → « ${esc(g.w.s)} ».</p></div>` : ''}
-    <div class="card"><h2>En cas d'évacuation</h2><p>Sortez par l'issue la plus proche, rejoignez le point de rassemblement et suivez les consignes du personnel. Ne retournez pas dans le bâtiment.</p><p>Urgence vitale : <b>112</b></p></div>
-    <button id="gExit">Quitter le mode visiteur</button>`;
-}
-
-/* ---------- Alarme : son, vibration, écran allumé ---------- */
+/* =====================================================================
+   Alerte : déclenchement confirmé, sirène, pointage, appel
+   ===================================================================== */
+let confirmGo = null, confirmGoTimer = null, confirmEnd = false, audio = null, wakeLock = null;
+const alertActive = () => !!D?.alert && D.alert.starts_at <= sNow();
+const alertPending = () => !!D?.alert && D.alert.starts_at > sNow();
+const myCheck = () => D?.checks.find(c => c.person_id === L.me) || null;
 function prepAudio() { try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch (e) {} }
 function siren() {
   try {
     navigator.vibrate?.([600, 200, 600, 200, 600, 200, 1200]);
-    if (!audio) return;
+    prepAudio(); if (!audio) return;
     const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
     o.type = 'square'; g.gain.value = 0.15; o.connect(g); g.connect(audio.destination);
     for (let i = 0; i < 6; i++) { o.frequency.setValueAtTime(880, t + i * 0.5); o.frequency.setValueAtTime(660, t + i * 0.5 + 0.25); }
@@ -1944,231 +1812,232 @@ async function keepAwake(on) {
     if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; }
   } catch (e) {}
 }
-
-/* ---------- Évacuation ---------- */
-function startAlert() {
-  S.countdown = null; S.alert = {startedAt: Date.now()}; S.checks = {}; save();
-  siren(); startWatch(); keepAwake(true); goTab('moi'); render();
-  if (anyNets()) checkNet();
-  if (pos) onPresence();
+/** Sirène à la première apparition d'une alerte active sur ce téléphone. */
+function alertTransitions() {
+  if (alertActive() && L.seenAlert !== D.alert.id) { L.seenAlert = D.alert.id; saveL(); siren(); keepAwake(true); sensors(); goTab('moi'); }
+  if (!D?.alert && wakeLock) keepAwake(false);
+  if (alertPending()) keepAwake(true);
 }
-function endAlert() {
-  const c = counts();
-  S.history.unshift({startedAt: S.alert.startedAt, endedAt: Date.now(), ...c, me: S.checks[ME] ? {...S.checks[ME]} : null});
-  S.history = S.history.slice(0, 30);
-  S.alert = null; S.checks = {}; save();
-  keepAwake(false); render();
+/** Pendant l'alerte : signaler automatiquement « encore dans le bâtiment » puis « sorti ». */
+function alertDetection() {
+  if (!alertActive() || !meEmp() || sending) return;
+  const p = presence(), c = myCheck(), st = c?.status;
+  // « encore dans le bâtiment » est l'hypothèse prudente : une mesure de moins de 2 minutes suffit (un téléphone immobile n'envoie pas de nouvelle position)
+  const freshG = p.gps && Date.now() - pos.at < 120000, freshW = p.wifi && Date.now() - net.at < 120000;
+  if ((freshG || freshW) && !['dedans', 'help', 'absent'].includes(st)) check(L.me, 'employe', 'dedans', `${p.building.name} · ${p.via.join(', ')}`, false);
+  else if (p.inside === false && st === 'dedans') check(L.me, 'employe', 'sorti', 'détection', false);
 }
-function mark(id, status, extra = {}) {
-  if (!S.alert) return;
-  if (status === 'clear') delete S.checks[id];
-  else S.checks[id] = {status, at: Date.now(), ...extra};
-  if (id === ME && status === 'safe' && extra.auto) navigator.vibrate?.(200);
-  save(); render();
+async function check(person, kind, status, via, staff) {
+  if (!D?.alert) return;
+  try { await rpc('staff_check', {p_alert: D.alert.id, p_person: person, p_kind: kind, p_status: status, p_via: via, p_staff: !!staff}); await sync(); }
+  catch (e) { warn(e.message); }
 }
+/** Personnes à l'appel : employés présents, visiteurs sur site, et toute personne déjà pointée. */
+function roster() {
+  const list = [];
+  const pres = new Map(D.presence.map(p => [p.employee_id, p]));
+  const checked = new Set(D.checks.map(c => c.person_id));
+  D.employees.forEach(e => { if (pres.get(e.id)?.state === 'in' || checked.has(e.id) || e.id === L.me) list.push({id: e.id, kind: 'employe', name: e.name, tel: e.tel, me: e.id === L.me}); });
+  D.visitors.forEach(v => { if (v.state === 'in' || checked.has(v.id)) list.push({id: v.id, kind: 'visiteur', name: `${v.prenom} ${v.nom}`, tel: v.tel, societe: v.societe}); });
+  return list;
+}
+const statusOf = id => D.checks.find(c => c.person_id === id)?.status || 'attente';
 function counts() {
-  const c = {total: 0, safe: 0, absent: 0, help: 0, horszone: 0, attente: 0, dedans: 0, sorti: 0};
+  const c = {total: 0, safe: 0, absent: 0, help: 0, attente: 0, dedans: 0, sorti: 0};
   roster().forEach(p => { c.total++; c[statusOf(p.id)]++; });
-  c.missing = c.attente + c.help + c.horszone + c.dedans + c.sorti;
+  c.missing = c.attente + c.help + c.dedans + c.sorti;
   return c;
 }
-function checkNow(status) {
-  const pr = presence();
-  if (status === 'safe' && pr.inside === true) { warn(`Vous êtes encore détecté dans « ${pr.building.name} » (${pr.via.join(', ')}). Sortez avant de pointer.`); return; }
-  if (status === 'safe' && !S.points.length) { mark(ME, 'safe', {manual: true}); return; }
-  if (!navigator.geolocation || !isSecureContext) { mark(ME, status === 'safe' ? 'horszone' : status, {gps: false}); return; }
-  const b = $('#meSafe'); if (b) { b.disabled = true; b.textContent = 'Localisation…'; }
-  navigator.geolocation.getCurrentPosition(g => {
-    pos = {lat: g.coords.latitude, lng: g.coords.longitude, acc: g.coords.accuracy, at: Date.now(), ts: g.timestamp};
-    const n = nearest(pos);
-    const st = status === 'safe' && !n?.inside ? 'horszone' : status;
-    mark(ME, st, {point: n?.pt.id || '', dist: n ? Math.round(n.d) : null, lat: pos.lat, lng: pos.lng, acc: pos.acc});
-    if (st === 'horszone') warn(n ? `Vous êtes à ${Math.round(n.d)} m de « ${n.pt.name} » (rayon ${n.pt.radius} m) : pas encore dans la zone.` : 'Aucun point de rassemblement défini.');
-  }, e => { warn(gpsErr(e)); mark(ME, status === 'safe' ? 'horszone' : status, {gps: false}); }, {enableHighAccuracy: true, timeout: 20000, maximumAge: 5000});
-}
 
-/* ---------- Rendu ---------- */
+/* =====================================================================
+   Rendu
+   ===================================================================== */
 function renderBand() {
   const band = $('#band');
-  band.className = S.alert ? 'on' : S.countdown ? 'wait' : '';
-  if (S.alert) {
+  band.className = alertActive() ? 'on' : alertPending() ? 'wait' : '';
+  if (alertActive()) {
     const c = counts();
-    $('#bTitle').textContent = 'Évacuation en cours';
-    $('#bSub').textContent = `depuis ${hm(S.alert.startedAt).slice(0, 5)} · ${c.missing ? c.missing + ' manquant' + (c.missing > 1 ? 's' : '') : 'tout le monde en sécurité'}`;
-  } else if (S.countdown) {
-    $('#bTitle').textContent = `Alerte dans ${Math.max(0, Math.ceil((S.countdown - Date.now()) / 1000))} s`;
+    $('#bTitle').textContent = D.alert.exercise ? 'Exercice d\'évacuation' : 'Évacuation en cours';
+    $('#bSub').textContent = `depuis ${hm(D.alert.starts_at)} · ${c.missing ? c.missing + ' manquant' + (c.missing > 1 ? 's' : '') : 'tout le monde en sécurité'}`;
+  } else if (alertPending()) {
+    $('#bTitle').textContent = `Alerte dans ${Math.max(0, Math.ceil((D.alert.starts_at - sNow()) / 1000))} s`;
     $('#bSub').textContent = 'exercice programmé';
-  } else {
-    $('#bTitle').textContent = 'Pas d\'alerte';
-    $('#bSub').textContent = S.guestView && S.guest ? `${S.guest.b?.n || ''} · accès visiteur` : '';
-  }
+  } else { $('#bTitle').textContent = 'Pas d\'alerte'; $('#bSub').textContent = D?.site?.name || ''; }
 }
-
-/* ---------- Onglet Alerte : déclenchement confirmé, clôture confirmée, appel ---------- */
+function renderMe() {
+  const e = meEmp(); if (!e) return;
+  const box = $('#meBox');
+  if (!alertActive()) {
+    box.innerHTML = `<h2>${esc(e.name)}</h2><p class="small muted">En cas d'alarme : sortez par l'issue la plus proche, rejoignez le point de rassemblement et confirmez ici que vous êtes en sécurité.</p>`;
+    return;
+  }
+  const c = myCheck(), s = c?.status;
+  const st = s === 'safe' ? `<p><span class="dot s"></span> En sécurité depuis ${hm(c.at)}</p>`
+    : s === 'help' ? `<p><span class="dot h"></span> Demande d'aide envoyée à ${hm(c.at)}</p>`
+    : s === 'dedans' ? `<p><span class="dot h"></span> <b>Encore détecté dans le bâtiment</b> (${esc(c.via)}) : sortez par l'issue la plus proche.</p>`
+    : s === 'sorti' ? `<p><span class="dot z"></span> Sorti du bâtiment à ${hm(c.at)}. Rejoignez le point de rassemblement.</p>`
+    : s === 'absent' ? '<p><span class="dot a"></span> Indiqué absent du site.</p>' : '<p><span class="dot"></span> Pas encore pointé</p>';
+  box.innerHTML = `<h2>${esc(e.name)}</h2>${st}${s === 'safe' ? '' : '<button id="meSafe" class="big safe">Je suis au point de rassemblement</button>'}<button id="meHelp" class="big help">J'ai besoin d'aide</button>`;
+}
+function renderSite() {
+  if (!meEmp()) return;
+  const st = myStatus(), p = presence(), b = st && B().find(x => x.id === st.building_id);
+  let head;
+  if (st?.state === 'in') head = `<p class="pres in">Dans ${b ? '« ' + esc(b.name) + ' »' : 'le bâtiment'}</p><p class="small muted">${st.auto ? 'Détecté à ' + when(st.at) + ' · ' + esc(st.via.replace(/^détection /, '')) : 'Déclaré à ' + when(st.at)}</p>`;
+  else if (st?.state === 'out') head = `<p class="pres out">Absent</p><p class="small muted">${st.auto ? 'Sortie détectée à ' + when(st.at) + ' · ' + esc(st.via.replace(/^détection /, '')) : 'Déclaré à ' + when(st.at)}</p>`;
+  else head = '<p class="pres">Présence non indiquée</p>';
+  const one = B().length <= 1;
+  const btnIn = B().length ? B().map(x => `<button class="safe ${st?.state === 'in' && st.building_id === x.id ? 'cur' : ''}" data-manin="${esc(x.id)}">${one ? 'Je suis dans le bâtiment' : 'Je suis dans « ' + esc(x.name) + ' »'}</button>`).join('')
+    : `<button class="safe ${st?.state === 'in' ? 'cur' : ''}" data-manin="-">Je suis dans le bâtiment</button>`;
+  const nets = anyNets(), locs = anyLoc();
+  const wSub = !nets ? 'Aucun bâtiment n\'a de réseau Wi-Fi enregistré.' : !L.useWifi ? 'Reconnaît le Wi-Fi des bâtiments.' : net.busy ? 'Vérification…' : net.err ? esc(net.err) : net.at ? (p.wifi ? esc(p.via[0]) : 'autre réseau') + ' · ' + hm(net.at) : 'en attente…';
+  const gSub = !locs ? 'Aucun bâtiment n\'a de localisation.' : !L.useGps ? 'Rayon autour de chaque bâtiment.' : pos && p.near ? `${Math.round(p.d)} m de « ${esc(p.near.name)} » (± ${Math.round(pos.acc)} m)` : 'recherche de la position…';
+  $('#siteBox').innerHTML = `<h2>Présence dans le bâtiment</h2>${head}
+    <p class="small">${autoOn() ? 'Le statut ne correspond pas ? Corrigez-le :' : 'Signalez votre présence :'}</p>
+    <div class="choice">${btnIn}<button class="out2 ${st?.state === 'out' ? 'cur' : ''}" data-manout="1">Je suis absent</button></div>
+    <label class="sw"><span>Détection par Wi-Fi<small>${wSub}</small></span><input type="checkbox" id="useWifi" ${L.useWifi ? 'checked' : ''} ${nets ? '' : 'disabled'}></label>
+    <label class="sw"><span>Détection par GPS<small>${gSub}</small></span><input type="checkbox" id="useGps" ${L.useGps ? 'checked' : ''} ${locs ? '' : 'disabled'}></label>
+    ${L.useWifi && nets ? '<div class="acts"><button data-netcheck="1">Vérifier le réseau</button></div>' : ''}
+    ${!B().length ? '<p class="small muted">La détection automatique demande un bâtiment (onglet Bâtiments).</p>' : ''}`;
+}
 function renderAlert() {
   const box = $('#alertBox');
-  if (S.countdown) {
-    box.innerHTML = `<h2>Exercice programmé</h2><p class="pres">Alerte dans ${Math.max(0, Math.ceil((S.countdown - Date.now()) / 1000))} s</p>
-      <p class="small muted">Gardez l'app ouverte : l'alarme sonnera et vibrera.</p><button id="cancel" class="big">Annuler l'exercice</button>`;
-  } else if (S.alert) {
-    const c = counts(), m = Math.floor((Date.now() - S.alert.startedAt) / 60000);
-    box.innerHTML = `<h2>Évacuation en cours</h2><p class="small muted">Déclenchée à ${hm(S.alert.startedAt)} · ${m} min</p>
+  if (alertPending()) {
+    box.innerHTML = `<h2>Exercice programmé</h2><p class="pres">Alerte dans ${Math.max(0, Math.ceil((D.alert.starts_at - sNow()) / 1000))} s</p>
+      <p class="small muted">Programmé par ${esc(D.alert.started_by || '—')}.</p><button id="end" class="big">Annuler l'exercice</button>`;
+  } else if (alertActive()) {
+    const c = counts(), m = Math.floor((sNow() - D.alert.starts_at) / 60000);
+    box.innerHTML = `<h2>${D.alert.exercise ? 'Exercice d\'évacuation' : 'Évacuation en cours'}</h2><p class="small muted">Déclenchée à ${hm(D.alert.starts_at)} par ${esc(D.alert.started_by || '—')} · ${m} min</p>
       <div class="kpis">${[['En sécurité', c.safe], ['Manquants', c.missing], ['Absents', c.absent]].map(([l, v]) => `<div class="k"><b>${v}</b>${l}</div>`).join('')}</div>
-      ${confirmEnd ? '<p><b>Clôturer l\'évacuation ?</b> L\'appel sera archivé dans l\'historique.</p><button id="endOk" class="big safe">Oui, clôturer</button><button id="endNo" class="big">Annuler</button>'
+      ${confirmEnd ? '<p><b>Clôturer l\'évacuation ?</b> Tous les téléphones repasseront en « Pas d\'alerte ».</p><button id="endOk" class="big safe">Oui, clôturer</button><button id="endNo" class="big">Annuler</button>'
         : '<button id="end" class="big">Clôturer l\'évacuation</button>'}`;
   } else if (confirmGo) {
     box.innerHTML = `<h2>Confirmer le déclenchement</h2>
-      <p>${confirmGo === 'now' ? 'L\'alarme va <b>sonner immédiatement</b> et l\'appel des personnes présentes va commencer.' : 'L\'alarme sonnera <b>dans 1 minute</b> (exercice).'}</p>
+      <p>${confirmGo === 'now' ? 'L\'alarme va <b>sonner sur tous les téléphones</b> et l\'appel va commencer.' : 'L\'alarme sonnera sur tous les téléphones <b>dans 1 minute</b> (exercice).'}</p>
       <button id="goOk" class="big help">${confirmGo === 'now' ? 'Oui, déclencher l\'évacuation' : 'Oui, programmer l\'exercice'}</button>
-      <button id="goNo" class="big">Annuler</button>
-      <p class="small muted">Sans réponse, la demande est annulée après 15 secondes.</p>`;
+      <button id="goNo" class="big">Annuler</button><p class="small muted">Sans réponse, la demande est annulée après 15 secondes.</p>`;
   } else {
     const n = roster().length;
     box.innerHTML = `<h2>Déclencher une évacuation</h2>
-      <p class="small muted">L'alarme sonne et vibre, et l'appel commence (${n} personne${n > 1 ? 's' : ''}). Une confirmation est demandée pour éviter les déclenchements accidentels.</p>
-      <button id="go" class="big help">Déclencher l'évacuation</button>
-      <button id="go60" class="big">Exercice : alerte dans 1 minute</button>`;
+      <p class="small muted">L'alarme sonne sur tous les téléphones, une notification est envoyée et l'appel commence (${n} personne${n > 1 ? 's' : ''}). Une confirmation est demandée.</p>
+      <button id="go" class="big help">Déclencher l'évacuation</button><button id="go60" class="big">Exercice : alerte dans 1 minute</button>`;
   }
+  renderRoll();
+  $('#hist').innerHTML = D.history.length ? D.history.map(h => `<div class="row"><div class="n"><b>${new Date(h.starts_at).toLocaleDateString('fr-BE')} · ${hm(h.starts_at)} → ${hm(h.ended_at)}</b><span class="small muted">${h.exercise ? 'Exercice · ' : ''}${h.safe} en sécurité</span></div></div>`).join('') : '<p class="muted small">Aucune.</p>';
 }
-function askGo(kind) {
-  confirmGo = kind; clearTimeout(confirmGoTimer);
-  confirmGoTimer = setTimeout(() => { confirmGo = null; renderAlert(); }, 15000);
-  renderAlert();
-}
-
-function renderMe() {
-  const box = $('#meBox');
-  if (!S.alert) {
-    box.innerHTML = `<h2>${esc(S.me || 'Moi')}</h2><p class="small muted">En cas d'alarme : sortez par l'issue la plus proche, rejoignez le point de rassemblement et confirmez ici que vous êtes en sécurité.</p>`;
-    return;
-  }
-  const ck = S.checks[ME], s = statusOf(ME);
-  const st = s === 'safe' ? `<p><span class="dot s"></span> En sécurité depuis ${hm(ck.at)}</p>`
-    : s === 'help' ? `<p><span class="dot h"></span> Demande d'aide à ${hm(ck.at)}</p>`
-    : s === 'dedans' ? `<p><span class="dot h"></span> <b>Encore détecté dans le bâtiment</b> (${esc(ck.via || '')}) : sortez par l'issue la plus proche.</p>`
-    : s === 'sorti' ? `<p><span class="dot z"></span> Sorti du bâtiment à ${hm(ck.at)}. Rejoignez le point de rassemblement.</p>`
-    : '<p><span class="dot"></span> Pas encore pointé</p>';
-  box.innerHTML = `<h2>${esc(S.me || 'Moi')}</h2>${st}
-    ${s === 'safe' ? '' : '<button id="meSafe" class="big safe">Je suis au point de rassemblement</button>'}
-    <button id="meHelp" class="big help">J'ai besoin d'aide</button>`;
-}
-
-function renderGps() {}
-
 function renderRoll() {
-  const order = {help: 0, dedans: 1, horszone: 2, sorti: 3, attente: 4, safe: 5, absent: 6};
-  if (!S.alert) { $('#roll').innerHTML = `<h2>Appel</h2><p class="muted">L'appel s'affiche ici pendant une évacuation. ${roster().length} personne${roster().length > 1 ? 's' : ''} seront appelées.</p>`; return; }
-  $('#roll').innerHTML = '<h2>Appel</h2>' + roster().sort((a, b) => order[statusOf(a.id)] - order[statusOf(b.id)]).map(p => {
-    const s = statusOf(p.id), ck = S.checks[p.id];
-    const info = s === 'safe' ? `En sécurité · ${hm(ck.at)}${ck.point ? ' · ' + esc(ptName(ck.point)) : ''}${ck.auto ? ' · GPS' : ck.manual ? ' · manuel' : ''}`
-      : s === 'help' ? `Demande d'aide · ${hm(ck.at)}` : s === 'dedans' ? `Encore dans le bâtiment · ${esc(ck.via || '')}` : s === 'sorti' ? `Sorti du bâtiment · ${hm(ck.at)}` : s === 'horszone' ? `Hors zone${ck.dist != null ? ' · ' + ck.dist + ' m' : ''}` : s === 'absent' ? 'Absent du site' : 'Pas encore pointé';
-    const btns = ['safe', 'absent'].includes(s) ? `<button data-mark="clear" data-id="${esc(p.id)}">Annuler</button>`
-      : `<button data-mark="safe" data-id="${esc(p.id)}" class="safe">Présent</button><button data-mark="absent" data-id="${esc(p.id)}">Absent</button>`;
-    const dot = {safe: 's', help: 'h', absent: 'a', horszone: 'z', dedans: 'h', sorti: 'z'}[s] || '';
-    const extra = p.visitor ? `Visiteur${p.societe ? ' · ' + esc(p.societe) : ''} · <a href="tel:${esc(p.tel)}">${esc(p.tel)}</a><br>` : '';
-    return `<div class="row"><span class="dot ${dot}"></span><div class="n"><b>${esc(p.name)}${p.id === ME ? ' (moi)' : ''}</b><span class="small muted">${extra}${info}</span></div><span class="b">${btns}</span></div>`;
+  const order = {help: 0, dedans: 1, sorti: 2, attente: 3, safe: 4, absent: 5};
+  if (!alertActive()) { $('#roll').innerHTML = `<h2>Appel</h2><p class="muted">L'appel s'affiche ici pendant une évacuation. ${roster().length} personne${roster().length > 1 ? 's' : ''} seraient appelées.</p>`; return; }
+  $('#roll').innerHTML = '<h2>Appel</h2>' + roster().sort((a, b) => order[statusOf(a.id)] - order[statusOf(b.id)] || a.name.localeCompare(b.name)).map(p => {
+    const s = statusOf(p.id), c = D.checks.find(x => x.person_id === p.id);
+    const info = s === 'safe' ? `En sécurité · ${hm(c.at)}${c.by_staff ? ' · confirmé par un collègue' : ''}` : s === 'help' ? `<b>Demande d'aide</b> · ${hm(c.at)}`
+      : s === 'dedans' ? `Encore dans le bâtiment · ${esc(c.via)}` : s === 'sorti' ? `Sorti du bâtiment · ${hm(c.at)}` : s === 'absent' ? 'Absent du site' : 'Pas encore pointé';
+    const btns = ['safe', 'absent'].includes(s) ? `<button data-chk="clear" data-id="${esc(p.id)}" data-kind="${p.kind}">Annuler</button>`
+      : `<button data-chk="safe" data-id="${esc(p.id)}" data-kind="${p.kind}" class="safe">Présent</button><button data-chk="absent" data-id="${esc(p.id)}" data-kind="${p.kind}">Absent</button>`;
+    const dot = {safe: 's', help: 'h', absent: 'a', dedans: 'h', sorti: 'z'}[s] || '';
+    return `<div class="row"><span class="dot ${dot}"></span><div class="n"><b>${esc(p.name)}${p.me ? ' (moi)' : ''}</b><span class="small muted">${p.kind === 'visiteur' ? 'Visiteur' + (p.societe ? ' · ' + esc(p.societe) : '') + '<br>' : ''}${info}</span></div><span class="b">${telBtn(p.tel)}${btns}</span></div>`;
   }).join('');
 }
-
-function renderReg() {
-  if (!$('#fMe').contains(document.activeElement)) {
-    const pf = S.profile || {};
-    $('#pfType').value = pf.type || 'employe'; $('#pfPrenom').value = pf.prenom || ''; $('#pfNom').value = pf.nom || ''; $('#pfTel').value = pf.tel || ''; $('#pfSoc').value = pf.societe || '';
-  }
-}
-
-function presText(p) {
-  if (p.inside === null) return '<p class="pres">Inconnu</p>';
-  return p.inside ? `<p class="pres in">Dans « ${esc(p.building.name)} »</p>` : '<p class="pres out">Hors des bâtiments</p>';
-}
-function presLines(p) {
-  const l = [];
-  if (S.useWifi && anyNets()) l.push(`Wi-Fi : ${net.busy ? 'vérification…' : net.err ? esc(net.err) : net.ip ? (p.wifi ? esc(p.via[0]) : 'autre réseau') + (net.type ? ' (' + esc(net.type) + ')' : '') + ' · ' + hm(net.at) : 'non vérifié'}`);
-  if (S.useGps && anyLoc()) l.push(`GPS : ${pos ? `${Math.round(p.d)} m de « ${esc(p.near.name)} » (rayon ${p.near.radius} m, précision ± ${Math.round(pos.acc)} m)` : 'pas de position'}`);
-  return l.length ? `<p class="small muted">${l.join('<br>')}</p>` : '';
-}
-const presActs = () => `<div class="acts">${S.useWifi && anyNets() ? '<button data-netcheck="1">Vérifier le réseau</button>' : ''}${S.useGps && anyLoc() && watchId === null ? '<button id="gpsOn2">Lire le GPS</button>' : ''}</div>`;
-function renderPresence() {
-  const box = $('#siteBox'), mp = myPresence(), p = mp.p;
-  let head;
-  const when = mp.at ? (mp.at >= dayStart() ? hm(mp.at).slice(0, 5) : new Date(mp.at).toLocaleDateString('fr-BE', {day: 'numeric', month: 'short'}) + ' ' + hm(mp.at).slice(0, 5)) : '';
-  if (mp.in === true) head = `<p class="pres in">Dans ${mp.building ? '« ' + esc(mp.building.name) + ' »' : 'le bâtiment'}</p><p class="small muted">${mp.auto ? 'Détecté à ' + when + ' · ' + esc(mp.via.replace(/^détection /, '')) : 'Déclaré à ' + when}</p>`;
-  else if (mp.in === false) head = `<p class="pres out">Absent</p><p class="small muted">${mp.auto ? 'Sortie détectée à ' + when + ' · ' + esc(mp.via.replace(/^détection /, '')) : 'Déclaré à ' + when}</p>`;
-  else head = '<p class="pres">Présence inconnue</p>';
-  const one = S.buildings.length <= 1, cur = S.status;
-  const btnIn = S.buildings.length
-    ? S.buildings.map(b => `<button class="safe ${cur?.state === 'in' && cur.bid === b.id ? 'cur' : ''}" data-manin="${esc(b.id)}">${one ? 'Je suis dans le bâtiment' : 'Je suis dans « ' + esc(b.name) + ' »'}</button>`).join('')
-    : `<button class="safe ${cur?.state === 'in' ? 'cur' : ''}" data-manin="-">Je suis dans le bâtiment</button>`;
-  const manual = `<p class="small">${autoOn() ? 'Le statut ne correspond pas ? Corrigez-le :' : 'Signalez votre présence :'}</p>
-    <div class="choice">${btnIn}<button class="out2 ${cur?.state === 'out' ? 'cur' : ''}" data-manout="1">Je suis absent</button></div>`;
-  const nets = anyNets(), locs = anyLoc();
-  const wSub = !nets ? 'Aucun bâtiment n\'a de réseau Wi-Fi enregistré.' : !S.useWifi ? 'Reconnaît le Wi-Fi des bâtiments.' : net.busy ? 'Vérification…' : net.err ? esc(net.err) : net.at ? (p.wifi ? esc(p.via[0]) : 'autre réseau') + ' · ' + hm(net.at).slice(0, 5) : 'en attente…';
-  const gSub = !locs ? 'Aucun bâtiment n\'a de localisation.' : !S.useGps ? 'Rayon autour de chaque bâtiment.' : pos && p.near ? `${Math.round(p.d)} m de « ${esc(p.near.name)} » (± ${Math.round(pos.acc)} m)` : 'recherche de la position…';
-  box.innerHTML = `<h2>Présence dans le bâtiment</h2>${head}${manual}
-    <label class="sw"><span>Détection par Wi-Fi<small>${wSub}</small></span><input type="checkbox" id="useWifi" ${S.useWifi ? 'checked' : ''} ${nets ? '' : 'disabled'}></label>
-    <label class="sw"><span>Détection par GPS<small>${gSub}</small></span><input type="checkbox" id="useGps" ${S.useGps ? 'checked' : ''} ${locs ? '' : 'disabled'}></label>
-    ${autoOn() && S.buildings.length ? presActs() : ''}${!S.buildings.length ? '<p class="small muted">La détection automatique demande un bâtiment (onglet Bâtiments).</p>' : ''}`;
-  renderIn(); renderBuildings();
-  if (S.guestView) renderGuest();
-}
-/** Liste des personnes dans le bâtiment : détection automatique (ce téléphone) + présences déclarées (QR code, accueil). */
-/** Présences : une section par bâtiment avec les personnes connues comme présentes. */
 function renderIn() {
-  const box = $('#inBox'); if (!box) return;
-  tidyVisits();
-  const mp = myPresence(), people = [];
-  const telHref = t => String(t || '').replace(/[^0-9+]/g, '');
-  const tel = t => (t && telHref(t) ? `<a class="tel" href="tel:${esc(telHref(t))}">${esc(t)}</a>` : '');
-  if (mp.in) people.push({bid: mp.building?.id || null, name: (S.me || 'Moi') + ' (moi)', tel: S.profile?.tel, sub: mp.auto ? 'détecté à ' + hm(mp.at).slice(0, 5) : 'déclaré à ' + hm(mp.at).slice(0, 5)});
-  visitorsIn().forEach(v => people.push({bid: v.bid || null, id: v.id, name: fullName(v), tel: v.tel, sub: 'Visiteur' + (v.societe ? ' · ' + v.societe : '') + (v.host ? ' · visite ' + v.host : '') + ' · arrivé à ' + hm(v.inAt).slice(0, 5)}));
-  const row = x => `<div class="row"><span class="dot s"></span><div class="n"><b>${esc(x.name)}</b><span class="small muted">${esc(x.sub)}</span></div><span class="b">${tel(x.tel)}${x.id ? `<button data-vout="${esc(x.id)}">Départ</button>` : ''}</span></div>`;
-  const known = new Set(S.buildings.map(b => b.id));
-  const groups = S.buildings.map(b => ({name: b.name, list: people.filter(x => x.bid === b.id)}));
+  const people = [];
+  const pres = new Map(D.presence.map(p => [p.employee_id, p]));
+  D.employees.forEach(e => { const p = pres.get(e.id); if (p?.state === 'in') people.push({bid: p.building_id, name: e.name + (e.id === L.me ? ' (moi)' : ''), tel: e.tel, sub: (p.auto ? 'détecté à ' : 'déclaré à ') + when(p.at)}); });
+  D.visitors.filter(v => v.state === 'in').forEach(v => people.push({bid: v.building_id, id: v.id, name: `${v.prenom} ${v.nom}`, tel: v.tel, sub: `Visiteur${v.societe ? ' · ' + v.societe : ''}${v.host_name ? ' · hôte : ' + v.host_name : ''} · arrivé à ${when(v.in_at)}`}));
+  const row = x => `<div class="row"><span class="dot s"></span><div class="n"><b>${esc(x.name)}</b><span class="small muted">${esc(x.sub)}</span></div><span class="b">${telBtn(x.tel)}${x.id ? `<button data-vout="${esc(x.id)}">Départ</button>` : ''}</span></div>`;
+  const known = new Set(B().map(b => b.id));
+  const groups = B().map(b => ({name: b.name, list: people.filter(x => x.bid === b.id)}));
   const loose = people.filter(x => !x.bid || !known.has(x.bid));
-  if (loose.length || !S.buildings.length) groups.push({name: S.buildings.length ? 'Bâtiment non précisé' : 'Sur site', list: loose});
-  box.innerHTML = groups.map(g => `<div class="card"><h2>${esc(g.name)} <span class="muted small">· ${g.list.length} présent${g.list.length > 1 ? 's' : ''}</span></h2>${g.list.map(row).join('') || '<p class="muted">Personne n\'est connu comme présent.</p>'}</div>`).join('');
-}
-function renderJournal() {
-  const box = $('#journal'); if (!box) return;
-  const items = S.log.slice(0, 150);
-  if (!items.length) { box.innerHTML = '<p class="muted">Aucune entrée ni sortie enregistrée.</p>'; return; }
+  if (loose.length || !B().length) groups.push({name: B().length ? 'Bâtiment non précisé' : 'Sur site', list: loose});
+  $('#inBox').innerHTML = groups.map(g => `<div class="card"><h2>${esc(g.name)} <span class="muted small">· ${g.list.length} présent${g.list.length > 1 ? 's' : ''}</span></h2>${g.list.map(row).join('') || '<p class="muted">Personne n\'est connu comme présent.</p>'}</div>`).join('');
   const today = dayStart(), dayName = t => (t >= today ? 'Aujourd\'hui' : t >= today - 86400000 ? 'Hier' : new Date(t).toLocaleDateString('fr-BE', {weekday: 'long', day: 'numeric', month: 'long'}));
   let last = '', html = '';
-  for (const e of items) {
-    const dn = dayName(e.at);
-    if (dn !== last) { html += `<p class="day">${esc(dn)}</p>`; last = dn; }
-    const bn = e.bname || S.buildings.find(b => b.id === e.bid)?.name || '';
-    html += `<div class="ev"><time>${hm(e.at).slice(0, 5)}</time><span class="tag ${e.ev === 'in' ? '' : 'o'}">${e.ev === 'in' ? 'Entrée' : 'Sortie'}</span><span><b>${esc(e.name)}</b> <span class="small muted">${e.kind === 'visiteur' ? 'visiteur' : 'employé'}${bn ? ' · ' + esc(bn) : ''}${e.via ? ' · ' + esc(e.via) : ''}</span></span></div>`;
+  for (const e of D.log.slice(0, 150)) {
+    const dn = dayName(e.at); if (dn !== last) { html += `<p class="day">${esc(dn)}</p>`; last = dn; }
+    html += `<div class="ev"><time>${hm(e.at)}</time><span class="tag ${e.ev === 'in' ? '' : 'o'}">${e.ev === 'in' ? 'Entrée' : 'Sortie'}</span><span><b>${esc(e.name)}</b> <span class="small muted">${e.kind === 'visiteur' ? 'visiteur' : 'employé'}${e.building_name ? ' · ' + esc(e.building_name) : ''}${e.via ? ' · ' + esc(e.via) : ''}</span></span></div>`;
   }
-  box.innerHTML = html;
+  $('#journal').innerHTML = html || '<p class="muted">Aucune entrée ni sortie enregistrée.</p>';
 }
-/** Entrées et sorties détectées automatiquement (Wi-Fi / GPS), journalisées après 60 s de stabilité. */
+
+/* ---------- Visiteurs ---------- */
+let visShown = null;
+const wEsc = v => String(v).replace(/([\\;,:"])/g, '\\$1');
+const wifiText = w => `WIFI:T:${w.sec === 'nopass' ? 'nopass' : 'WPA'};S:${wEsc(w.ssid)};${w.sec === 'nopass' ? '' : 'P:' + wEsc(w.pass) + ';'};`;
+function qrSvg(text) {
+  const q = QR.make(text, text.length > 200 ? 'L' : 'M'), n = q.getModuleCount(), m = 4; let d = '';
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c + m} ${r + m}h1v1h-1z`;
+  return `<svg viewBox="0 0 ${n + 2 * m} ${n + 2 * m}" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges" role="img" aria-label="QR code"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+}
+function showCode(text, title, sub) { $('#showTitle').textContent = title; $('#showText').innerHTML = sub; $('#showQr').innerHTML = qrSvg(text); $('#show').hidden = false; keepAwake(true); }
+function hideCode() { $('#show').hidden = true; if (!D?.alert) keepAwake(false); }
+async function shareLink(url, title, text) {
+  if (navigator.share) { try { await navigator.share({title, text, url}); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(url); warn('Lien copié : collez-le dans un message.'); } catch (e) { warn(url); }
+}
+function renderVis() {
+  const hs = $('#visHost'), hk = hs.value;
+  hs.innerHTML = D.employees.map(e => `<option value="${esc(e.id)}">${esc(e.name)}${e.id === L.me ? ' (moi)' : ''}</option>`).join('') + '<option value="">Aucun hôte précisé</option>';
+  hs.value = hk && D.employees.some(e => e.id === hk) ? hk : L.me;
+  const bs = $('#visBld'), bk = bs.value;
+  bs.innerHTML = B().map(b => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('');
+  if (bk && B().some(b => b.id === bk)) bs.value = bk;
+  $('#visBldL').hidden = B().length < 2;
+  const w = D.site.guest_wifi || {};
+  if (!$('#fWifi').contains(document.activeElement)) { $('#wSsid').value = w.ssid || ''; $('#wPass').value = w.pass || ''; $('#wSec').value = w.sec || 'WPA'; $('#wSelf').checked = !!w.share_self; }
+  $('#visWifi').disabled = !w.ssid; if (!w.ssid) $('#visWifi').checked = false;
+  const list = D.visitors.filter(v => v.state === 'in');
+  $('#visList').innerHTML = list.length ? list.map(v => `<div class="row"><span class="dot s"></span><div class="n"><b>${esc(v.prenom + ' ' + v.nom)}</b><span class="small muted">${esc(v.societe)}${v.host_name ? ' · hôte : ' + esc(v.host_name) : ''}<br>arrivé à ${when(v.in_at)} · ${esc(v.via)}${v.share_wifi ? ' · Wi-Fi partagé' : ''}</span></div><span class="b">${telBtn(v.tel)}<button data-visqr="${esc(v.id)}">QR code</button><button data-vout="${esc(v.id)}">Départ</button></span></div>`).join('')
+    : '<p class="muted">Aucun visiteur sur site.</p>';
+  $('#empList').innerHTML = D.employees.map(e => `<div class="row"><div class="n"><b>${esc(e.name)}${e.id === L.me ? ' (moi)' : ''}</b><span class="small muted">${esc(e.tel || 'pas de numéro')}${D.presence.some(p => p.employee_id === e.id) ? ' · utilise l\'app' : ''}</span></div>${e.id === L.me ? '' : `<button data-rmemp="${esc(e.id)}">Retirer</button>`}</div>`).join('');
+  const v = visShown && D.visitors.find(x => x.id === visShown), box = $('#visQr');
+  box.hidden = !v; $('#fVis').hidden = !!v;
+  if (!v) return;
+  const url = visitorAppLink({i: v.id, t: v.token}), wf = v.share_wifi && w.ssid ? w : null;
+  box.innerHTML = `<h2>QR code pour ${esc(v.prenom + ' ' + v.nom)}</h2>
+    ${wf ? `<p class="step">1. Connexion au Wi-Fi</p><p class="small muted">Le visiteur scanne ce code avec l'appareil photo : son téléphone propose de rejoindre le réseau.</p>
+      <div class="qr">${qrSvg(wifiText(wf))}<b>${esc(wf.ssid)}</b>${wf.sec === 'nopass' ? '' : `<span class="small">Mot de passe : ${esc(wf.pass)}</span>`}</div>
+      <div class="acts"><button data-full="wifi">Plein écran</button></div><p class="step">2. Application visiteur</p>` : ''}
+    <p class="small muted">Le visiteur scanne ce code : l'application visiteur s'ouvre sur son téléphone, déjà inscrit${wf ? ', avec l\'accès Wi-Fi' : ''}.</p>
+    <div class="qr">${qrSvg(url)}<b>Application visiteur</b></div>
+    <div class="acts"><button data-full="app" class="go">Plein écran</button><button id="visDone">Nouveau visiteur</button></div>`;
+}
+
+/* ---------- Bâtiments ---------- */
+let draft = null, editNet = null, delBld = null;
+function defaultNetName(name, nets) { const base = `${name || 'Bâtiment'} - Wi-Fi`; let n = base, i = 2; while ((nets || []).some(x => x.name === n)) n = `${base} ${i++}`; return n; }
 function renderBuildings() {
   const p = presence();
-  $('#blds').innerHTML = S.buildings.length ? S.buildings.map(b => {
+  $('#blds').innerHTML = B().length ? B().map(b => {
     const here = p.building?.id === b.id;
     const loc = hasLoc(b) ? `<a href="https://www.openstreetmap.org/?mlat=${b.lat}&mlon=${b.lng}#map=19/${b.lat}/${b.lng}" target="_blank" rel="noopener">${b.lat.toFixed(5)}, ${b.lng.toFixed(5)}</a> · rayon ${b.radius} m` : 'pas de localisation';
-    const nets = b.nets.length ? b.nets.map(n => esc(n.name)).join(', ') : 'aucun Wi-Fi';
+    const nets = (b.nets || []).length ? b.nets.map(n => esc(n.name)).join(', ') : 'aucun Wi-Fi';
     return `<div class="row"><span class="dot ${here ? 's' : 'a'}"></span><div class="n"><b>${esc(b.name)}</b><span class="small muted">${loc}<br>Wi-Fi : ${nets}${here ? '<br><b>Vous y êtes détecté</b>' : ''}</span></div>
       <span class="b"><button data-editbld="${esc(b.id)}">Modifier</button><button data-delbld="${esc(b.id)}" class="${delBld === b.id ? 'help' : ''}">${delBld === b.id ? 'Confirmer' : 'Supprimer'}</button></span></div>`;
-  }).join('') : '<p class="muted">Aucun bâtiment.</p>';
+  }).join('') : '<p class="muted">Aucun bâtiment.</p>' + (oldTestData()?.buildings?.length ? `<button id="importOld" class="go">Reprendre les ${oldTestData().buildings.length} bâtiment(s) de la version de test</button>` : '');
 }
-/* Éditeur de bâtiment : on modifie une copie, enregistrée seulement à la validation. */
+/** Données de l'ancienne version « un seul téléphone » (même adresse) : bâtiments et Wi-Fi invités à reprendre. */
+const oldTestData = () => load('evac-solo-v1');
+async function importOld() {
+  const o = oldTestData() || {};
+  try {
+    for (const b of o.buildings || []) await rpc('staff_building_save', {p_id: null, p_name: b.name, p_lat: Number.isFinite(b.lat) ? b.lat : null, p_lng: Number.isFinite(b.lng) ? b.lng : null, p_radius: b.radius || 30, p_nets: b.nets || []});
+    if (o.guestWifi?.ssid && !D.site.guest_wifi?.ssid) await rpc('staff_wifi_save', {p_wifi: {ssid: o.guestWifi.ssid, pass: o.guestWifi.pass || '', sec: o.guestWifi.sec || 'WPA', share_self: false}});
+    warn('Bâtiments repris de la version de test.'); await sync();
+  } catch (e) { warn(e.message); }
+}
 function openDraft(b) {
   draft = b ? JSON.parse(JSON.stringify(b)) : {id: null, name: '', lat: null, lng: null, radius: 30, nets: []};
   draft.oldName = draft.name; editNet = null;
   $('#bldTitle').textContent = b ? `Modifier « ${b.name} »` : 'Nouveau bâtiment';
   $('#bName').value = draft.name; $('#bLat').value = hasLoc(draft) ? draft.lat : ''; $('#bLng').value = hasLoc(draft) ? draft.lng : '';
   $('#bRad').value = draft.radius; $('#bRadOut').textContent = draft.radius + ' m'; $('#bNetName').value = '';
-  $('#fBld').hidden = false; renderDraftNets();
-  $('#fBld').scrollIntoView({behavior: 'smooth', block: 'start'});
-  if (anyNets() || !net.at) checkNet();
+  $('#fBld').hidden = false; renderDraftNets(); $('#fBld').scrollIntoView({behavior: 'smooth', block: 'start'});
+  checkNet();
 }
 function closeDraft() { draft = null; editNet = null; $('#fBld').hidden = true; }
-const draftView = () => ({name: $('#bName').value.trim() || 'Bâtiment', nets: draft.nets});
 function renderDraftNets() {
   if (!draft) return;
-  $('#bNetName').placeholder = defaultNetName(draftView());
+  const name = $('#bName').value.trim() || 'Bâtiment';
+  $('#bNetName').placeholder = defaultNetName(name, draft.nets);
   const other = net.ip && netOf(net.ip);
   $('#bNetInfo').textContent = net.busy ? 'Vérification du réseau…' : net.err ? net.err : net.ip ? `Réseau actuel : ${net.ip}${net.type ? ' · ' + net.type : ''}${draft.nets.some(n => n.ip === net.ip) ? ' (déjà dans ce bâtiment)' : other && other.b.id !== draft.id ? ` (déjà utilisé par « ${other.b.name} »)` : ''}` : '';
   $('#bNets').innerHTML = draft.nets.map(n => editNet === n.ip
@@ -2176,213 +2045,211 @@ function renderDraftNets() {
     : `<div class="row"><div class="n"><b>${esc(n.name)}</b><span class="small muted">${esc(n.ip)}</span></div><span class="b"><button type="button" data-renip="${esc(n.ip)}">Renommer</button><button type="button" data-rmip="${esc(n.ip)}">Retirer</button></span></div>`).join('')
     || '<p class="muted small">Aucun réseau Wi-Fi pour ce bâtiment.</p>';
 }
-function render() { renderBand(); renderAlert(); renderMe(); renderPresence(); renderRoll(); renderReg(); renderPres(); renderVis(); renderGuest(); renderJournal(); }
-function goTab(t) {
-  if (t === 'pres' && S.useWifi && anyNets()) checkNet();
-  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('cur', x.dataset.t === t));
-  document.querySelectorAll('.view').forEach(v => v.classList.toggle('cur', v.id === 'v-' + t));
-  scrollTo(0, 0);
+
+/* ---------- Profil et notifications ---------- */
+let pushSub = null, pushReady = false;
+const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const isIos = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const keyBytes = k => Uint8Array.from(atob(k.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - k.length % 4) % 4)), c => c.charCodeAt(0));
+async function loadPush() {
+  if (pushSupported()) { try { await navigator.serviceWorker.register('sw.js'); const reg = await navigator.serviceWorker.ready; pushSub = await reg.pushManager.getSubscription(); } catch (e) {} }
+  pushReady = true; if (D) renderProfile();
+}
+async function enablePush() {
+  if (await Notification.requestPermission() !== 'granted') throw new Error('Notifications refusées : autorisez-les pour ce site dans les réglages du téléphone.');
+  const key = D.site.push_key || (await pushFn({action: 'key'})).public;
+  const reg = await navigator.serviceWorker.ready;
+  pushSub = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: keyBytes(key)});
+  const j = pushSub.toJSON();
+  await rpcAt(CFG.u, CFG.a, 'push_subscribe', {p_key: CFG.s, p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_employee: L.me, p_visitor: null, p_vtoken: null});
+  warn('Alertes activées sur ce téléphone.');
+}
+async function disablePush() {
+  if (pushSub) { await rpcAt(CFG.u, CFG.a, 'push_unsubscribe', {p_endpoint: pushSub.endpoint}).catch(() => {}); await pushSub.unsubscribe().catch(() => {}); }
+  pushSub = null; warn('Alertes désactivées sur ce téléphone.');
+}
+function renderProfile() {
+  const e = meEmp(); if (!e) return;
+  if (!$('#fMe').contains(document.activeElement)) { $('#pfName').value = e.name; $('#pfTel').value = e.tel; }
+  let p;
+  if (!pushSupported()) p = isIos && !standalone ? '<p class="small"><b>Sur iPhone :</b> touchez Partager puis « Sur l\'écran d\'accueil », puis ouvrez l\'app depuis son icône pour pouvoir activer les alertes (iOS 16.4 ou plus).</p>' : '<p class="small muted">Ce navigateur ne permet pas de recevoir les alertes.</p>';
+  else if (!pushReady) p = '<p class="small muted">Vérification…</p>';
+  else p = pushSub ? '<p class="small"><span class="dot s"></span> Alertes actives sur ce téléphone, même app fermée.</p><div class="acts"><button id="pushTest">Envoyer un test</button><button id="pushOff">Désactiver</button></div>'
+    : '<button id="pushOn" class="go">Recevoir les alertes sur ce téléphone</button><p class="small muted">Une notification arrive dès qu\'une évacuation est déclenchée, même si l\'app est fermée.</p>';
+  $('#pushBox').innerHTML = `<h2>Alertes sur ce téléphone</h2>${p}`;
+  $('#siteInfo').textContent = `Site « ${D.site.name} » · utilisateur : ${e.name}`;
 }
 
-/* ---------- Actions ---------- */
-const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-document.addEventListener('click', e => {
+function render() {
+  route(); renderNet();
+  if (!D || !meEmp()) return;
+  renderBand(); renderMe(); renderSite(); renderAlert(); renderIn(); renderVis(); renderBuildings(); renderProfile();
+}
+function afterSync() { alertTransitions(); sensors(); autoStatus(); alertDetection(); render(); }
+
+/* =====================================================================
+   Actions
+   ===================================================================== */
+document.addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
   const d = b.dataset;
   if (d.t) return goTab(d.t);
-  if (b.id === 'pChoEmp') { presMode = 'emp'; return renderPres(); }
-  if (b.id === 'pChoVis') { presMode = 'vis'; return renderPres(); }
-  if (b.id === 'pCancel') { presMode = null; return renderPres(); }
-  if (b.id === 'kiosk') { presMode = 'kiosk'; presMsg = ''; scrollTo(0, 0); return renderPres(); }
-  if (b.id === 'pOut') { presMsg = 'Sortie enregistrée.'; return setManual('out'); }
-  if (b.id === 'pManual') { if (!S.profile) { presMode = 'choose'; return renderPres(); } presMsg = 'Présence enregistrée.'; return setManual('in', S.buildings[0]?.id, 'manuel'); }
-  if (b.id === 'scanBtn') return startScan();
-  if (b.id === 'scanClose') return stopScan();
-  if (d.vout) { const v = S.visits.find(x => x.id === d.vout); if (v && !v.outAt) { v.outAt = Date.now(); logEv('out', fullName(v), 'visiteur', v.bid, 'départ enregistré'); } save(); return render(); }
-  if (b.id === 'qrPrint') { renderQr(); return window.print(); }
-  if (b.id === 'qrCopy') { navigator.clipboard?.writeText(presenceUrl()).then(() => warn('Lien copié.'), () => warn(presenceUrl())); return; }
-  if (b.id === 'qrTest') return handlePresence();
-  if (d.manin) return setManual('in', d.manin === '-' ? null : d.manin, 'déclaration');
-  if (d.manout) return setManual('out');
-  if (d.rmemp) { S.employees = S.employees.filter(x => x.id !== d.rmemp); save(); return render(); }
+  if (b.id === 'stNew') return setJoin(false);
+  if (b.id === 'stJoin') return setJoin(true);
+  if (d.iam) { L.me = d.iam; saveL(); return render(); }
+  if (d.manin) return setStatus('in', d.manin === '-' ? null : d.manin, 'déclaration', false);
+  if (d.manout) return setStatus('out', null, 'déclaration', false);
+  if (d.netcheck) return checkNet();
+  if (b.id === 'meSafe') {
+    const p = presence();
+    if (p.inside) return warn(`Vous êtes encore détecté dans « ${p.building.name} » (${p.via.join(', ')}). Sortez avant de pointer.`);
+    return check(L.me, 'employe', 'safe', 'confirmation', false);
+  }
+  if (b.id === 'meHelp') return check(L.me, 'employe', 'help', 'bouton', false);
+  if (d.chk) return check(d.id, d.kind, d.chk, d.chk === 'clear' ? '' : `par ${meEmp()?.name || 'un collègue'}`, true);
+  if (b.id === 'go' || b.id === 'go60') {
+    confirmGo = b.id === 'go' ? 'now' : 'test'; clearTimeout(confirmGoTimer);
+    confirmGoTimer = setTimeout(() => { confirmGo = null; renderAlert(); }, 15000); return renderAlert();
+  }
+  if (b.id === 'goNo') { confirmGo = null; clearTimeout(confirmGoTimer); return renderAlert(); }
+  if (b.id === 'goOk') {
+    const k = confirmGo; confirmGo = null; clearTimeout(confirmGoTimer); prepAudio();
+    try {
+      await rpc('staff_alert_start', {p_delay: k === 'now' ? 0 : 60, p_by: meEmp()?.name || '', p_exercise: k !== 'now'});
+      await sync();
+      pushFn(k === 'now' ? {action: 'send', title: 'ÉVACUATION EN COURS', body: 'Quittez le bâtiment et rejoignez le point de rassemblement. Ouvrez l\'app pour pointer.', alert: true}
+        : {action: 'send', title: 'EXERCICE D\'ÉVACUATION', body: 'Alerte dans 1 minute. Ouvrez l\'app.', alert: true}).catch(err => warn(err.message));
+    } catch (err) { warn(err.message); }
+    return;
+  }
+  if (b.id === 'end') { if (alertPending()) { await act('staff_alert_end', {}); return; } confirmEnd = true; return renderAlert(); }
+  if (b.id === 'endNo') { confirmEnd = false; return renderAlert(); }
+  if (b.id === 'endOk') {
+    confirmEnd = false; await act('staff_alert_end', {}, 'Évacuation clôturée.').catch(() => {});
+    pushFn({action: 'send', title: 'Fin d\'évacuation', body: 'L\'évacuation est clôturée. Suivez les consignes du responsable.', alert: false}).catch(() => {});
+    return;
+  }
+  if (d.vout) return act('staff_visitor_leave', {p_id: d.vout}, 'Départ enregistré.').catch(() => {});
   if (d.visqr) { visShown = d.visqr; renderVis(); scrollTo(0, 0); return; }
   if (b.id === 'visDone') { visShown = null; renderVis(); scrollTo(0, 0); return; }
   if (d.full) {
-    const v = S.visits.find(x => x.id === visShown); if (!v) return;
-    if (d.full === 'wifi') return showCode(wifiText(S.guestWifi), 'Wi-Fi invités', `Scannez avec l'appareil photo pour rejoindre « ${esc(S.guestWifi.ssid)} ».`);
-    return showCode(visitorUrl(v), `Bienvenue ${fullName(v)}`, 'Scannez ce code avec l\'appareil photo de votre téléphone pour ouvrir votre accès visiteur.');
+    const v = D.visitors.find(x => x.id === visShown); if (!v) return;
+    if (d.full === 'wifi') return showCode(wifiText(D.site.guest_wifi), 'Wi-Fi invités', `Scannez avec l'appareil photo pour rejoindre « ${esc(D.site.guest_wifi.ssid)} ».`);
+    return showCode(visitorAppLink({i: v.id, t: v.token}), `Bienvenue ${v.prenom} ${v.nom}`, 'Scannez ce code avec l\'appareil photo pour ouvrir votre accès visiteur.');
   }
-  if (b.id === 'gIn') return setGuest('in');
-  if (b.id === 'gOut') return setGuest('out');
-  if (b.id === 'gExit') return exitGuest();
-  if (b.id === 'gCopy') { navigator.clipboard?.writeText(S.guest.w.k).then(() => warn('Mot de passe copié.'), () => warn(S.guest.w.k)); return; }
-  if (b.id === 'showBtn' || b.id === 'qrShow') return showQr();
-  if (b.id === 'showClose') return hideQr();
-  if (d.netcheck) return checkNet();
-  if (b.id === 'gpsOn2') { startWatch(); return render(); }
+  if (b.id === 'shareVis') return shareLink(visitorAppLink(), `Accès visiteur · ${D.site.name}`, `Inscrivez-vous comme visiteur chez ${D.site.name} :`);
+  if (b.id === 'showVisLink') return showCode(visitorAppLink(), `Visiteurs · ${D.site.name}`, 'Scannez ce code avec l\'appareil photo pour vous inscrire comme visiteur.');
+  if (b.id === 'shareStaff') return shareLink(staffLink(), `Évacuation · ${D.site.name}`, `Lien d'invitation à l'app d'évacuation de ${D.site.name} (réservé au personnel) :`);
+  if (b.id === 'showStaffLink') return showCode(staffLink(), 'Invitation du personnel', 'À scanner uniquement par un collègue : ce code donne accès aux données du site.');
+  if (b.id === 'showClose') return hideCode();
+  if (d.rmemp) return act('staff_employee_delete', {p_id: d.rmemp}).catch(() => {});
+  if (b.id === 'importOld') { b.disabled = true; return importOld(); }
   if (b.id === 'bldNew') return openDraft(null);
   if (b.id === 'bldCancel') return closeDraft();
-  if (d.editbld) { delBld = null; return openDraft(S.buildings.find(x => x.id === d.editbld)); }
+  if (d.editbld) { delBld = null; return openDraft(B().find(x => x.id === d.editbld)); }
   if (d.delbld) {
     if (delBld !== d.delbld) { delBld = d.delbld; return renderBuildings(); }
-    S.buildings = S.buildings.filter(x => x.id !== d.delbld); delBld = null;
-    if (draft?.id === d.delbld) closeDraft();
-    save(); netLoop(); return render();
+    delBld = null; if (draft?.id === d.delbld) closeDraft();
+    return act('staff_building_delete', {p_id: d.delbld}, 'Bâtiment supprimé.').catch(() => {});
   }
-  if (b.id === 'bNetAdd') return (async () => {
+  if (b.id === 'bNetAdd') {
     await checkNet();
     if (!net.ip) return warn('Impossible de lire l\'adresse du réseau. Vérifiez la connexion internet.');
     if (net.type === 'cellular') return warn('Le téléphone est sur le réseau mobile : connectez-vous au Wi-Fi du bâtiment.');
     const other = netOf(net.ip);
     if (other && other.b.id !== draft.id) return warn(`Ce réseau est déjà enregistré pour « ${other.b.name} ».`);
-    const name = $('#bNetName').value.trim() || defaultNetName(draftView()), known = draft.nets.find(n => n.ip === net.ip);
+    const name = $('#bNetName').value.trim() || defaultNetName($('#bName').value.trim(), draft.nets), known = draft.nets.find(n => n.ip === net.ip);
     if (known) known.name = name; else draft.nets.push({ip: net.ip, name});
-    $('#bNetName').value = ''; warn(`Réseau « ${name} » ajouté. Pensez à enregistrer le bâtiment.`); renderDraftNets();
-  })();
+    $('#bNetName').value = ''; warn(`Réseau « ${name} » ajouté : pensez à enregistrer le bâtiment.`); return renderDraftNets();
+  }
   if (d.rmip) { draft.nets = draft.nets.filter(x => x.ip !== d.rmip); return renderDraftNets(); }
   if (d.renip) { editNet = d.renip; renderDraftNets(); $('#bNetRename')?.focus(); return; }
   if (d.netcancel) { editNet = null; return renderDraftNets(); }
-  if (d.netok) { const n = draft.nets.find(x => x.ip === d.netok); if (n) n.name = $('#bNetRename').value.trim() || defaultNetName(draftView()); editNet = null; return renderDraftNets(); }
+  if (d.netok) { const n = draft.nets.find(x => x.ip === d.netok); if (n) n.name = $('#bNetRename').value.trim() || defaultNetName($('#bName').value.trim(), draft.nets); editNet = null; return renderDraftNets(); }
   if (b.id === 'bHere') {
     if (!navigator.geolocation || !isSecureContext) return warn('Le GPS demande une page en HTTPS.');
     b.textContent = 'Localisation…'; b.disabled = true;
     navigator.geolocation.getCurrentPosition(g => {
       $('#bLat').value = g.coords.latitude.toFixed(6); $('#bLng').value = g.coords.longitude.toFixed(6);
-      warn(`Position relevée (précision ± ${Math.round(g.coords.accuracy)} m).${g.coords.accuracy > 30 ? ' Précision faible : attendez quelques secondes à découvert et recommencez.' : ''}`);
-      b.textContent = 'Ma position actuelle'; b.disabled = false;
-    }, err => { warn(gpsErr(err)); b.textContent = 'Ma position actuelle'; b.disabled = false; }, {enableHighAccuracy: true, timeout: 20000, maximumAge: 0});
+      warn(`Position relevée (précision ± ${Math.round(g.coords.accuracy)} m).`); b.textContent = 'Ma position actuelle'; b.disabled = false;
+    }, err => { warn(err.code === 1 ? 'Localisation refusée.' : 'Position introuvable.'); b.textContent = 'Ma position actuelle'; b.disabled = false; }, {enableHighAccuracy: true, timeout: 20000, maximumAge: 0});
     return;
   }
-  if (b.id === 'go') return askGo('now');
-  if (b.id === 'goNo') { confirmGo = null; clearTimeout(confirmGoTimer); return renderAlert(); }
-  if (b.id === 'goOk') {
-    const k = confirmGo; confirmGo = null; clearTimeout(confirmGoTimer); prepAudio();
-    if (k === 'now') return startAlert();
-    S.countdown = Date.now() + 60000; save(); keepAwake(true); startWatch(); return render();
+  if (b.id === 'pushOn') { b.disabled = true; try { await enablePush(); } catch (err) { warn(err.message); } return renderProfile(); }
+  if (b.id === 'pushOff') { await disablePush(); return renderProfile(); }
+  if (b.id === 'pushTest') { try { const r = await pushFn({action: 'test', endpoint: pushSub.endpoint}); warn(r.sent ? 'Notification de test envoyée.' : 'Le service de notification a refusé l\'envoi.'); } catch (err) { warn(err.message); } return; }
+  if (b.id === 'switchUser') { L.me = null; saveL(); return render(); }
+  if (b.id === 'leaveSite') {
+    if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Confirmer : quitter ce site'; b.className = 'help'; return; }
+    if (pushSub) await disablePush();
+    localStorage.removeItem(CFG_KEY); localStorage.removeItem(LOC_KEY); location.replace(location.pathname);
   }
-  if (b.id === 'go60') return askGo('test');
-  if (b.id === 'cancel') { S.countdown = null; save(); keepAwake(false); return render(); }
-  if (b.id === 'end') { confirmEnd = true; return renderAlert(); }
-  if (b.id === 'endNo') { confirmEnd = false; return renderAlert(); }
-  if (b.id === 'endOk') { confirmEnd = false; stopWatch(); return endAlert(); }
-  if (b.id === 'meSafe') return checkNow('safe');
-  if (b.id === 'meHelp') return checkNow('help');
-  if (b.id === 'gpsOn') { startWatch(); return renderGps(); }
-  if (b.id === 'gpsOff') { stopWatch(); pos = null; return renderGps(); }
-  if (d.mark) return mark(d.id, d.mark, {manual: true});
-  if (d.rmpt) { S.points = S.points.filter(p => p.id !== d.rmpt); save(); return render(); }
-  if (d.rmper) { S.people = S.people.filter(p => p.id !== d.rmper); save(); return render(); }
-  if (b.id === 'reset') {
-    if (b.dataset.sure) { localStorage.removeItem(KEY); location.reload(); return; }
-    b.dataset.sure = 1; b.textContent = 'Confirmer : tout effacer'; b.className = 'help'; return;
-  }
-
 });
 document.addEventListener('change', e => {
-  if (e.target.id === 'useWifi') { S.useWifi = e.target.checked; save(); netLoop(); return render(); }
-  if (e.target.id === 'useGps') { S.useGps = e.target.checked; save(); syncGps(); return render(); }
-  if (e.target.id === 'gAuto') { S.guest.auto = e.target.checked; save(); if (S.guest.auto) guestSensors(); else if (!S.alert) stopWatch(); netLoop(); return render(); }
-  if (e.target.id === 'visWifi') { $('#visWifiCfg').hidden = !e.target.checked; }
-});
-$('#fEmp').addEventListener('submit', e => {
-  e.preventDefault();
-  const name = $('#empName').value.trim(), tel = $('#empTel').value.trim();
-  if (!name) return;
-  if (!/^[+0-9 ()./-]{6,20}$/.test(tel)) return warn('Numéro de téléphone invalide.');
-  S.employees.push({id: uid(), name, tel}); S.employees.sort((a, b) => a.name.localeCompare(b.name));
-  save(); e.target.reset(); render(); warn(`${name} ajouté à la liste des hôtes.`);
-});
-$('#fVis').addEventListener('submit', e => {
-  e.preventDefault();
-  const g = id => $('#' + id).value.trim();
-  const host = hostList().find(h => h.id === $('#visHost').value);
-  const data = {prenom: g('visPrenom'), nom: g('visNom'), tel: g('visTel'), societe: g('visSoc'), host: host?.name || '', hostTel: host?.tel || ''};
-  if (!/^[+0-9 ()./-]{6,20}$/.test(data.tel)) return warn('Numéro de téléphone invalide.');
-  const share = $('#visWifi').checked;
-  if (share) {
-    const w = {ssid: g('wSsid'), pass: $('#wPass').value, sec: $('#wSec').value, share: true};
-    if (!w.ssid) return warn('Indiquez le nom exact du réseau Wi-Fi à partager.');
-    if (w.sec !== 'nopass' && w.pass.length < 8) return warn('Le mot de passe Wi-Fi doit contenir au moins 8 caractères (ou choisissez « Réseau ouvert »).');
-    S.guestWifi = w;
-  } else S.guestWifi.share = false;
-  const v = {id: uid(), who: 'visitor', type: 'visiteur', ...data, bid: $('#visBld').value || S.buildings[0]?.id || null, inAt: Date.now(), via: 'accueil', share};
-  S.visits.unshift(v); logEv('in', fullName(v), 'visiteur', v.bid, 'accueil'); visShown = v.id; save();
-  ['visPrenom', 'visNom', 'visTel', 'visSoc'].forEach(id => { $('#' + id).value = ''; });
-  $('#visHost').value = hostList()[0]?.id || '';
-  warn(''); render(); scrollTo(0, 0);
-});
-$('#fMe').addEventListener('submit', e => {
-  e.preventDefault();
-  S.profile = {type: $('#pfType').value, prenom: $('#pfPrenom').value.trim(), nom: $('#pfNom').value.trim(), tel: $('#pfTel').value.trim(), societe: $('#pfSoc').value.trim()};
-  S.me = fullName(S.profile) || 'Moi'; save(); render(); warn('Profil enregistré.');
-});
-/* Formulaire de présence (employé, visiteur sur son téléphone, visiteur enregistré à l'accueil) */
-document.addEventListener('submit', e => {
-  if (e.target.id !== 'fPres') return;
-  e.preventDefault();
-  const kind = e.target.dataset.kind, g = id => ($('#' + id)?.value || '').trim();
-  const data = {prenom: g('vPrenom'), nom: g('vNom'), tel: g('vTel'), societe: g('vSoc')};
-  if (!/^[+0-9 ()./-]{6,20}$/.test(data.tel)) return warn('Numéro de téléphone invalide.');
-  if (kind === 'kiosk') {
-    S.visits.unshift({id: uid(), who: 'visitor', type: 'visiteur', ...data, host: g('vHost'), inAt: Date.now(), via: 'accueil'});
-    logEv('in', fullName(data), 'visiteur', S.buildings[0]?.id, 'accueil');
-    presMsg = `${esc(fullName(data))} est enregistré présent.`;
-  } else {
-    const prof = {type: kind === 'emp' ? 'employe' : 'visiteur', ...data};
-    if (kind === 'emp' || $('#vKeep')?.checked) S.profile = prof;
-    const keep = S.profile; S.profile = prof; checkInMe('QR code'); S.profile = kind === 'emp' || $('#vKeep')?.checked ? prof : keep;
-    const v = myVisit(); if (v && kind !== 'emp') v.host = g('vHost');
-    presMsg = `Bienvenue ${esc(data.prenom)}, votre présence est enregistrée.`;
-  }
-  presMode = null; warn(''); save(); render(); scrollTo(0, 0);
+  if (e.target.id === 'useWifi') { L.useWifi = e.target.checked; saveL(); sensors(); return render(); }
+  if (e.target.id === 'useGps') { L.useGps = e.target.checked; saveL(); sensors(); return render(); }
 });
 $('#bRad').addEventListener('input', e => { $('#bRadOut').textContent = e.target.value + ' m'; });
 $('#bName').addEventListener('input', renderDraftNets);
-$('#fBld').addEventListener('submit', e => {
+$('#fBld').addEventListener('submit', async e => {
   e.preventDefault();
   const name = $('#bName').value.trim(); if (!name) return warn('Donnez un nom au bâtiment.');
   const ls = $('#bLat').value.trim(), gs = $('#bLng').value.trim();
   let lat = null, lng = null;
   if (ls || gs) {
     lat = parseFloat(ls.replace(',', '.')); lng = parseFloat(gs.replace(',', '.'));
-    if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return warn('Latitude ou longitude invalide (laissez les deux vides pour un bâtiment sans localisation).');
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return warn('Latitude ou longitude invalide.');
   }
   if (lat === null && !draft.nets.length) return warn('Ajoutez une localisation ou au moins un réseau Wi-Fi.');
-  const radius = Number($('#bRad').value) || 30;
-  // les réseaux qui portent encore le nom par défaut suivent le nouveau nom du bâtiment
   const oldBase = `${draft.oldName || 'Bâtiment'} - Wi-Fi`;
   if (draft.oldName && draft.oldName !== name) draft.nets.forEach(n => { if (n.name === oldBase || n.name.startsWith(oldBase + ' ')) n.name = n.name.replace(oldBase, `${name} - Wi-Fi`); });
-  const data = {name, lat, lng, radius, nets: draft.nets};
-  const existing = draft.id && S.buildings.find(x => x.id === draft.id);
-  if (existing) Object.assign(existing, data); else S.buildings.push({id: newId(), ...data});
-  const clash = lat !== null && S.points.find(pt => dist(lat, lng, pt.lat, pt.lng) < radius + pt.radius);
-  closeDraft(); save(); netLoop(); render();
-  warn(`Bâtiment « ${name} » enregistré.` + (clash ? ` Attention : son rayon touche le point de rassemblement « ${clash.name} » ; une personne à ce point serait vue comme encore dans le bâtiment.` : ''));
+  try { await act('staff_building_save', {p_id: draft.id, p_name: name, p_lat: lat, p_lng: lng, p_radius: Number($('#bRad').value) || 30, p_nets: draft.nets}, `Bâtiment « ${name} » enregistré.`); closeDraft(); } catch (err) {}
 });
-
-$('#band').addEventListener('click', () => { if (!S.guestView) goTab('alerte'); });
+$('#fVis').addEventListener('submit', async e => {
+  e.preventDefault();
+  const g = id => $('#' + id).value.trim();
+  if (!telOk(g('visTel'))) return warn('Numéro de téléphone invalide.');
+  const host = D.employees.find(x => x.id === $('#visHost').value);
+  try {
+    const r = await rpc('staff_visitor_create', {p_data: {prenom: g('visPrenom'), nom: g('visNom'), tel: g('visTel'), societe: g('visSoc'), host_name: host?.name || '', host_tel: host?.tel || '', building_id: $('#visBld').value || B()[0]?.id || null, share_wifi: $('#visWifi').checked}});
+    ['visPrenom', 'visNom', 'visTel', 'visSoc'].forEach(id => { $('#' + id).value = ''; });
+    visShown = r.id; await sync(); scrollTo(0, 0);
+  } catch (err) { warn(err.message); }
+});
+$('#fWifi').addEventListener('submit', e => {
+  e.preventDefault();
+  const w = {ssid: $('#wSsid').value.trim(), pass: $('#wPass').value, sec: $('#wSec').value, share_self: $('#wSelf').checked};
+  if (w.ssid && w.sec !== 'nopass' && w.pass.length < 8) return warn('Le mot de passe Wi-Fi doit contenir au moins 8 caractères (ou choisissez « Réseau ouvert »).');
+  act('staff_wifi_save', {p_wifi: w}, 'Wi-Fi invités enregistré.').catch(() => {});
+});
+$('#fEmp').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = $('#empName').value.trim(), tel = $('#empTel').value.trim();
+  if (!telOk(tel)) return warn('Numéro de téléphone invalide.');
+  act('staff_employee_save', {p_id: null, p_name: name, p_tel: tel}, `${name} ajouté.`).then(() => e.target.reset()).catch(() => {});
+});
+$('#fMe').addEventListener('submit', e => {
+  e.preventDefault();
+  const tel = $('#pfTel').value.trim(); if (!telOk(tel)) return warn('Numéro de téléphone invalide.');
+  act('staff_employee_save', {p_id: L.me, p_name: $('#pfName').value.trim(), p_tel: tel}, 'Profil enregistré.').catch(() => {});
+});
+$('#band').addEventListener('click', () => { if (D && meEmp()) goTab('alerte'); });
 $('#warn').addEventListener('click', () => warn(''));
-/* Minuterie : compte à rebours, journal des détections */
-ticker = setInterval(() => {
-  if (S.countdown && Date.now() >= S.countdown) startAlert();
-  else if (S.countdown || S.alert) { renderBand(); renderAlert(); }
-  autoStatus();
-}, 1000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden && S.useWifi && anyNets()) checkNet(); });
-document.addEventListener('visibilitychange', () => { if (!document.hidden && (S.alert || S.countdown || !$('#show').hidden)) keepAwake(true); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#show').hidden) hideQr(); });
+addEventListener('online', () => { if (L.useWifi && anyNets()) checkNet(); sync(); });
+addEventListener('offline', () => { if (L.useWifi && anyNets()) checkNet(); });
+navigator.connection?.addEventListener?.('change', () => L.useWifi && anyNets() && setTimeout(checkNet, 1500));
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { sync(); if (L.useWifi && anyNets()) checkNet(); if (D?.alert || !$('#show').hidden) keepAwake(true); } });
+addEventListener('hashchange', () => { readLink(); sync(); });
 
-if (S.alert || S.countdown) { startWatch(); keepAwake(true); }
-netLoop();
-syncGps();
-tidyVisits();
+/* Synchronisation toutes les 5 s (app ouverte) ; bandeau et appel rafraîchis chaque seconde pendant une alerte. */
+setInterval(() => { if (!document.hidden) sync(); }, 5000);
+setInterval(() => { if (D && meEmp() && D.alert) { renderBand(); renderAlert(); if (alertActive() && L.seenAlert !== D.alert.id) afterSync(); } renderNet(); autoStatus(); }, 1000);
+
+readLink();
 render();
-const toVisitorApp = () => location.replace(visitorAppUrl() + location.hash);
-addEventListener('hashchange', () => { if (location.hash === '#presence') handlePresence(); else if (location.hash.startsWith('#v=')) toVisitorApp(); });
-if (location.hash === '#presence') handlePresence();
-else if (location.hash.startsWith('#v=')) toVisitorApp();
-else if (S.guestView) { S.guestView = false; save(); }
-if (!isSecureContext) warn('Cette page n\'est pas ouverte en HTTPS : le téléphone bloquera le GPS. Ouvrez-la depuis son adresse en ligne (https://…).');
+loadPush();
+if (CFG) sync();
 }
 </script>
 </body></html>

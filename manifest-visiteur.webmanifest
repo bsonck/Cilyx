@@ -1,0 +1,9 @@
+{
+  "name": "Accès visiteur",
+  "short_name": "Visiteur",
+  "lang": "fr",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#00a05a",
+  "icons": [{"src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}]
+}
